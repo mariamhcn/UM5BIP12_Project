@@ -1,0 +1,26 @@
+,Overall,HRD-negative,HRD-positive
+"Patients, n",413,189,224
+"age_years, median [Q1-Q3]",59.0 [51.3–68.5],63.2 [54.5–72.3],56.7 [49.0–65.3]
+"age_years, missing n",8,3,5
+"HRD_score, median [Q1-Q3]",45.0 [30.0–62.0],29.0 [23.0–35.0],60.0 [52.0–71.0]
+"HRD_score, missing n",0,0,0
+"library_size, median [Q1-Q3]",64516345.0 [50598424.0–79148641.0],63712824.0 [49907227.0–79228492.0],64805805.0 [51136466.8–78131503.0]
+"library_size, missing n",0,0,0
+"detected_genes, median [Q1-Q3]",35888.0 [34189.0–37754.0],36061.0 [34269.0–37785.0],35704.5 [34099.5–37718.5]
+"detected_genes, missing n",0,0,0
+"pct_zero_genes, median [Q1-Q3]",36.8 [33.5–39.8],36.5 [33.4–39.6],37.1 [33.5–39.9]
+"pct_zero_genes, missing n",0,0,0
+figo_stage: Stage IC,1 (0.2%),0 (0.0%),1 (0.4%)
+figo_stage: Stage IIA,3 (0.7%),3 (1.6%),0 (0.0%)
+figo_stage: Stage IIB,5 (1.2%),2 (1.1%),3 (1.3%)
+figo_stage: Stage IIC,16 (3.9%),5 (2.6%),11 (4.9%)
+figo_stage: Stage IIIA,6 (1.5%),2 (1.1%),4 (1.8%)
+figo_stage: Stage IIIB,17 (4.1%),9 (4.8%),8 (3.6%)
+figo_stage: Stage IIIC,300 (72.6%),141 (74.6%),159 (71.0%)
+figo_stage: Stage IV,62 (15.0%),25 (13.2%),37 (16.5%)
+figo_stage: Missing,3 (0.7%),2 (1.1%),1 (0.4%)
+grade: G2,47 (11.4%),22 (11.6%),25 (11.2%)
+grade: G3,356 (86.2%),162 (85.7%),194 (86.6%)
+grade: GB,2 (0.5%),1 (0.5%),1 (0.4%)
+grade: GX,6 (1.5%),3 (1.6%),3 (1.3%)
+grade: Missing,2 (0.5%),1 (0.5%),1 (0.4%)

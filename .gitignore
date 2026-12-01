@@ -1,0 +1,27 @@
+# Fichiers système macOS
+.DS_Store
+
+# Cache Python
+__pycache__/
+*.pyc
+
+# Fichiers temporaires Jupyter
+.ipynb_checkpoints/
+
+# VS Code local configuration
+.vscode/
+
+# Python environment
+.venv/
+venv/
+.env
+
+# Raw data
+01_DATA/RAW/*
+!01_DATA/RAW/.gitkeep
+
+.DS_Store
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+01_DATA/PROCESSED/tcga_ov_hrd.h5ad
