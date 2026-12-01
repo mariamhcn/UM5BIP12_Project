@@ -2,8 +2,6 @@
 
 **TCGA-OV : Machine learning, deep learning and biological interpretation**
 
-Master's-level Deep Learning group project — UE UM5BIP12, 2026–2027.
-
 **Project status (1 December 2026) :** Notebook 01 completed; predictive modelling and clinical association analyses are planned. The results below are exploratory, not estimates of predictive performance.
 
 ## 1. Scientific background and objectives
