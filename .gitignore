@@ -24,4 +24,5 @@ venv/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
-01_DATA/PROCESSED/tcga_ov_hrd.h5ad
+02_data/raw/
+02_data/processed/tcga_ov_hrd.h5ad
