@@ -7843,10 +7843,8 @@ a.anchor-link {
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">platform</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">importlib.metadata</span><span class="w"> </span><span class="kn">import</span> <span class="n">version</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">joblib</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -9159,96 +9157,6 @@ Mean difference: -0.027 | elastic net better in 0 of 5 folds
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=a88e5341">
-<div class="jp-Cell-inputWrapper" tabindex="0">
-<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
-</div>
-<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
-</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="Software-environment">Software environment<a class="anchor-link" href="#Software-environment">¶</a></h2><p>Versions used to produce the outputs of this notebook (the project environment is defined in <code>requirements.txt</code>). All randomness is fixed by <code>RANDOM_STATE</code>: the saved folds, the solver of the elastic net, and the repeated cross-validation (<code>RANDOM_STATE + 1</code>).</p>
-</div>
-</div>
-</div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=a4110038">
-<div class="jp-Cell-inputWrapper" tabindex="0">
-<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
-</div>
-<div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [12]:</div>
-<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
-<div class="cm-editor cm-s-jupyter">
-<div class="highlight hl-ipython3"><pre><span></span><span class="n">versions</span> <span class="o">=</span> <span class="p">{</span><span class="n">pkg</span><span class="p">:</span> <span class="n">version</span><span class="p">(</span><span class="n">pkg</span><span class="p">)</span> <span class="k">for</span> <span class="n">pkg</span> <span class="ow">in</span>
-            <span class="p">[</span><span class="s2">"numpy"</span><span class="p">,</span> <span class="s2">"pandas"</span><span class="p">,</span> <span class="s2">"scipy"</span><span class="p">,</span> <span class="s2">"scikit-learn"</span><span class="p">,</span> <span class="s2">"anndata"</span><span class="p">,</span> <span class="s2">"matplotlib"</span><span class="p">,</span> <span class="s2">"joblib"</span><span class="p">]}</span>
-<span class="n">env</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">({</span><span class="s2">"python"</span><span class="p">:</span> <span class="n">platform</span><span class="o">.</span><span class="n">python_version</span><span class="p">(),</span> <span class="o">**</span><span class="n">versions</span><span class="p">},</span> <span class="n">name</span><span class="o">=</span><span class="s2">"version"</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"RANDOM_STATE = </span><span class="si">{</span><span class="n">RANDOM_STATE</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-<span class="n">display</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">to_frame</span><span class="p">()</span><span class="o">.</span><span class="n">T</span><span class="p">)</span>
-</pre></div>
-</div>
-</div>
-</div>
-</div>
-<div class="jp-Cell-outputWrapper">
-<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
-</div>
-<div class="jp-OutputArea jp-Cell-outputArea">
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>RANDOM_STATE = 42
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
-<div>
-<style scoped="">
-    .dataframe tbody tr th:only-of-type {
-        vertical-align: middle;
-    }
-
-    .dataframe tbody tr th {
-        vertical-align: top;
-    }
-
-    .dataframe thead th {
-        text-align: right;
-    }
-</style>
-<table border="1" class="dataframe">
-<thead>
-<tr style="text-align: right;">
-<th></th>
-<th>python</th>
-<th>numpy</th>
-<th>pandas</th>
-<th>scipy</th>
-<th>scikit-learn</th>
-<th>anndata</th>
-<th>matplotlib</th>
-<th>joblib</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<th>version</th>
-<td>3.13.18</td>
-<td>2.5.3</td>
-<td>3.0.5</td>
-<td>1.18.1</td>
-<td>1.9.1</td>
-<td>0.13.4</td>
-<td>3.11.2</td>
-<td>1.6.0</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
-</div>
-</div>
-</div>
-</div>
 <div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=9e6b8f00">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
@@ -9267,6 +9175,150 @@ Mean difference: -0.027 | elastic net better in 0 of 5 folds
 <li>Gene symbols come from GENCODE v36; genes sharing a symbol were merged in notebook 01. The biological interpretation (including BRCA1 and the other DNA-repair genes kept by the elastic net) is done in notebook 05.</li>
 </ul>
 <p><strong>Next step:</strong> notebook 04 trains the MLP on the same folds; notebook 05 evaluates the three models once on the test set and interprets their genes.</p>
+</div>
+</div>
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=session-info">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [12]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="cm-editor cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">session_info</span>
+<span class="n">session_info</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child jp-OutputArea-executeResult">
+<div class="jp-OutputPrompt jp-OutputArea-prompt">Out[12]:</div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult" data-mime-type="text/html" tabindex="0">
+<details>
+<summary>Click to view session information</summary>
+<pre>
+-----
+joblib              1.6.0
+matplotlib          3.11.2
+models              NA
+numpy               2.5.3
+pandas              3.0.5
+preprocessing       NA
+session_info        v1.0.1
+sklearn             1.9.1
+utils_figures       NA
+-----
+</pre>
+<details>
+<summary>Click to view modules imported as dependencies</summary>
+<pre>
+PIL                         13.0.0
+anndata                     0.13.4
+annotated_types             0.8.0
+anyio                       NA
+appnope                     1.0.0
+arrow                       1.4.0
+attr                        26.1.0
+attrs                       26.1.0
+babel                       2.19.0
+certifi                     2026.11.20
+charset_normalizer          3.5.3
+cloudpickle                 3.1.3
+comm                        0.2.3
+cycler                      0.12.1
+cython_runtime              NA
+dateutil                    4.0.0
+debugpy                     1.8.22
+donfig                      0.8.1.post1
+dotenv                      NA
+fastjsonschema              NA
+fontTools                   4.69.1
+fqdn                        NA
+google_crc32c               NA
+h5py                        3.16.0
+idna                        3.22
+ipykernel                   7.4.0
+isoduration                 NA
+jinja2                      3.1.6
+json5                       0.17.3
+jsonpointer                 3.12
+jsonschema                  4.26.0
+jsonschema_specifications   NA
+jupyter_events              0.12.1
+jupyter_server              2.21.3
+jupyterlab_server           2.29.0
+kiwisolver                  1.5.1
+lark                        1.3.1
+legacy_api_wrap             NA
+markupsafe                  3.0.4
+mpl_toolkits                NA
+msgspec                     0.23.0
+narwhals                    2.31.0
+natsort                     8.4.0
+nbformat                    5.11.1
+numcodecs                   0.17.1
+packaging                   26.4
+platformdirs                4.16.0
+prometheus_client           NA
+psutil                      7.2.2
+pydantic                    2.14.4
+pydantic_core               2.50.5
+pydantic_settings           2.16.4
+pydev_ipython               NA
+pydevconsole                NA
+pydevd                      3.5.0
+pydevd_file_utils           NA
+pydevd_plugins              NA
+pydevd_tracing              NA
+pygments                    2.21.0
+pyparsing                   3.3.4
+pythonjsonlogger            NA
+referencing                 NA
+requests                    2.34.2
+rfc3339_validator           0.1.4
+rfc3986_validator           0.1.1
+rfc3987_syntax              NA
+rich                        NA
+rpds                        NA
+scipy                       1.18.1
+scverse_misc                NA
+send2trash                  NA
+six                         1.17.0
+testing                     NA
+threadpoolctl               3.8.0
+tornado                     6.6.2
+traitlets                   5.16.1
+typing_extensions           NA
+typing_inspection           NA
+uri_template                NA
+urllib3                     2.8.1
+webcolors                   NA
+websocket                   1.9.2
+yaml                        6.0.5
+zarr                        3.4.2
+zmq                         27.3.0
+</pre>
+</details> <!-- seems like this ends pre, so might as well be explicit -->
+<pre>
+-----
+IPython             9.19.1
+jupyter_client      8.10.0
+jupyter_core        5.9.1
+jupyterlab          4.7.0
+-----
+Python 3.13.7 (v3.13.7:bcee1c32211, Aug 14 2025, 19:10:51) [Clang 16.0.0 (clang-1600.0.26.6)]
+macOS-26.6.2-arm64-arm-64bit-Mach-O
+-----
+Session information updated at 2026-12-18 18:53
+</pre>
+</details>
+</div>
 </div>
 </div>
 </div>
