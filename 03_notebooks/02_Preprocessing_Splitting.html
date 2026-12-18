@@ -7802,9 +7802,12 @@ a.anchor-link {
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h1 id="Normalization,-Data-Splitting-and-Preprocessing-%E2%80%94-TCGA-OV">Normalization, Data Splitting and Preprocessing — TCGA-OV<a class="anchor-link" href="#Normalization,-Data-Splitting-and-Preprocessing-%E2%80%94-TCGA-OV">¶</a></h1><p><strong>Course:</strong> UM5BIP12 — Artificial Intelligence and Deep Learning for Biology (M2, 2026–2027)
-<strong>Part of:</strong> a group project that predicts homologous recombination deficiency (HRD) from the tumour transcriptome of ovarian cancer, in six notebooks. See <code>README.md</code> for the biological context, the overall narrative and how to run the project.
-<strong>Author of this notebook:</strong> Ann-Solène Adelson</p>
+<h1 id="02---Normalization,-data-splitting-and-preprocessing">02 - Normalization, data splitting and preprocessing<a class="anchor-link" href="#02---Normalization,-data-splitting-and-preprocessing">¶</a></h1><blockquote>
+<p><strong>Course:</strong> UM5BIP12 - Artificial Intelligence and Deep Learning for Biology</p>
+</blockquote>
+<blockquote>
+<p><strong>Author: Ann-Solène A.</strong></p>
+</blockquote>
 <p><strong>Question addressed here:</strong> how do we turn the raw RNA-seq counts of the patients with a high-grade serous tumour into data that a model can learn from, and set up an honest evaluation, without any information from the test patients leaking into training?</p>
 <p>Tumours that cannot repair DNA by homologous recombination (HR-deficient, or HRD-positive) respond better to platinum chemotherapy and PARP inhibitors. HRD is measured from DNA; the project asks whether gene expression alone can predict it. Notebook 01 assembled the cohort and checked its quality. This notebook prepares the data and fixes the evaluation design shared by notebooks 03 to 05. <strong>No model is trained here.</strong></p>
 <blockquote>
