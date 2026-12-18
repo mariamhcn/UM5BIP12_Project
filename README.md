@@ -2,7 +2,7 @@
 
 **TCGA-OV : Machine learning, deep learning and biological interpretation**
 
-**Project status (1 December 2026) :** Notebook 01 completed; predictive modelling and clinical association analyses are planned. The results below are exploratory, not estimates of predictive performance.
+**Project status (2 December 2026) :** Notebooks 01 and 02 completed, notebook 03 in progress; the MLP and clinical association analyses are planned. The results below are exploratory, not estimates of predictive performance.
 
 ## 1. Scientific background and objectives
 
@@ -21,7 +21,7 @@ The project addresses four complementary questions:
 
 An optional unsupervised extension will investigate whether an autoencoder can learn a latent representation associated with HRD status. It will be pursued only if it addresses a distinct scientific question.
 
-The current cohort is derived from TCGA-OV and is predominantly serous and high grade; strict histological eligibility remains to be finalized before modelling.
+The cohort is derived from TCGA-OV and restricted to high-grade serous tumours: grades G2 and G3 of the old three-tier system, which form the high-grade group of the two-tier system (Malpica et al., 2004; Bodurka et al., 2012). This leaves 403 of the 413 patients (group decision, 14 December 2026; filter applied in notebook 02).
 
 ## 2. Data sources
 
@@ -52,8 +52,8 @@ The following notebook sequence describes the planned workflow; filenames and in
 | Notebook                                                               | Objective                                                                                                                     | Status                            |
 | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
 | **01 — Cohort preparation and exploratory HRD transcriptomics** | Data inspection, QC, gene annotation, HRD and clinical metadata assignment, AnnData export, PyDESeq2 and GSEA                 | Completed                         |
-| **02 — Preprocessing and splitting**                            | Stratified data partitioning, CPM/log transformation, training-specific gene filtering and feature selection, scaling         | Planned                           |
-| **03 — Classical models**                                       | Elastic-net logistic regression and a conventional nonlinear comparator (e.g. RBF-SVM or random forest; final choice pending) | Planned                           |
+| **02 — Preprocessing and splitting**                            | Stratified data partitioning, CPM/log transformation, training-specific gene filtering and feature selection, scaling         | Completed                         |
+| **03 — Classical models**                                       | Elastic-net logistic regression and an RBF-kernel SVM as conventional nonlinear comparator                                    | In progress                       |
 | **04 — Supervised MLP**                                         | Neural network training, regularization and hyperparameter tuning                                                             | Planned                           |
 | **05 — Evaluation and biological interpretation**               | Held-out model comparison, permutation importance and interpretation of genes and pathways                                    | Planned                           |
 | **06 — Platinum-response association**                          | Assess the association between independently predicted HRD status and an eligible clinical response endpoint                  | Exploratory / feasibility pending |
@@ -61,7 +61,7 @@ The following notebook sequence describes the planned workflow; filenames and in
 ### Predictive modelling and validation strategy
 
 - Use RNA-seq expression only as model inputs; the genomic HRD class is the supervised target.
-- Plan a stratified 80/20 development/test split (330/83 patients if the current cohort is retained) and five-fold stratified cross-validation within the development set.
+- Plan a stratified 80/20 development/test split (322/81 patients in the G2 + G3 cohort) and five-fold stratified cross-validation within the development set.
 - Apply per-sample CPM normalization using total assigned counts before feature filtering, followed by `log2(CPM + 1)`; finalize filtering and feature-selection criteria during development.
 - Fit all data-dependent preprocessing steps (low-expression filters, feature selection, scaling and any dimensionality reduction) within each training fold, then apply them unchanged to its validation fold. Refit the selected pipeline on the development data before final test evaluation.
 - Compare models using identical patient partitions, with ROC-AUC as the proposed primary metric and average precision, balanced accuracy, F1-score and confusion matrices as complementary metrics. Assess uncertainty where possible.
@@ -110,71 +110,95 @@ These results suggest distributed HRD-associated transcriptional differences, mo
 
 ### Clinical data availability
 
-The current cohort includes 356 grade G3 tumors (86.2%) and 47 G2 tumors, other or missing grade annotations are also present. The strict high-grade serous inclusion criteria therefore require review. Age also differs descriptively between groups (median 56.7 years for HRD-positive vs. 63.2 for HRD-negative patients), motivating investigation of potential confounding.
+The current cohort includes 356 grade G3 tumors (86.2%) and 47 G2 tumors, other or missing grade annotations are also present. Notebook 02 keeps the G2 and G3 tumours (403 patients) and removes 6 GX, 2 borderline (GB) and 2 without grade; 43/43 G2 and 320/322 G3 patients with a drug recorded received platinum. Age also differs descriptively between groups (median 56.7 years for HRD-positive vs. 63.2 for HRD-negative patients), motivating investigation of potential confounding.
 
 A platinum agent is documented for 372 patients; 197 have both a recorded platinum treatment end date and a recurrence date, while only 18 have a documented platinum treatment outcome. These are availability counts, not a validated clinical analysis cohort. Treatment lines, chronology, endpoint definitions and censoring must be checked before interpreting associations.
 
+## 4b. Current results : Notebook 02
+
+| Step | Result |
+| --- | ---: |
+| Train / test split (stratified on HRD, seed 42) | 322 / 81 patients (G2 + G3 cohort), 54.3 % HRD-positive in both |
+| Cross-validation | 5 stratified folds of 64 or 65 training patients |
+| Normalization | log2(CPM + 1), patient by patient |
+| Expression filter (CPM ≥ 1 in ≥ 20 % of training patients) | 18,059 of 59,427 genes |
+| Pre-filtering options | A: most variable genes; B: most differential genes (F-test); 140 genes in common at k = 2,000 |
+
+Sequencing depth does not differ between HRD groups (Mann-Whitney p = 0.63). On a PCA of the training patients, HRD is associated with PC3 (weakly with PC1) without separating the groups, age is the clinical factor most linked to the transcriptome (PC2, PC3) and stage is linked to PC4. The filter, pre-filtering and z-score are refitted inside every cross-validation fold with a scikit-learn `Pipeline` (`01_scripts/preprocessing.py`).
+
 ## 5. Repository structure
 
-The core layout used by Notebook 01 is shown below (additional modelling notebooks will be added as the project progresses).
+The project follows the folder structure recommended by the course.
 
 ```text
 .
 ├── README.md
-├── 01_DATA/
-│   ├── RAW/                         # Downloaded source files
-│   └── PROCESSED/                   # Generated cohort and analysis files
-├── 02_CODE/
-│   ├── 01_Cohort_Preparation_and_Exploratory_HRD.ipynb
-│   └── scripts/
-│       └── utils_figures.py         # Shared plotting style and palette
-├── 03_RESULTS/                     # GSEA and later model results
-└── 04_FIGURES/                     # Publication-style figures
+├── requirements.txt                 # packages and exact versions (uv / pip)
+├── environment.yml                  # same environment for conda
+├── .gitignore
+├── 01_scripts/                      # functions imported by the notebooks
+│   ├── preprocessing.py             # loading, log2 CPM, split, folds, preprocessing pipeline
+│   ├── models.py                    # models and tuning (notebook 03)
+│   ├── plots.py                     # figure helpers (significance brackets, study design)
+│   └── utils_figures.py             # shared plotting style and palette
+├── 02_data/
+│   ├── raw/                         # downloaded source files, never modified
+│   └── processed/                   # generated cohort and analysis files
+├── 03_notebooks/                    # notebooks 01 to 06, run in numbered order
+├── 04_results/                      # tables (splits/, model results)
+├── 05_figures/                      # figures
+└── 06_report/                       # report and slides
 ```
 
 ### Main generated files
 
 | File                                                             | Location               | Description                                  |
 | ---------------------------------------------------------------- | ---------------------- | -------------------------------------------- |
-| `tcga_ov_hrd.h5ad`                                             | `01_DATA/PROCESSED/` | Main raw count dataset for modelling         |
-| `gene_mapping.csv`                                             | `01_DATA/PROCESSED/` | Ensembl-to-gene-symbol mapping               |
-| `cohort_metadata.csv`                                          | `01_DATA/PROCESSED/` | Aligned patient metadata and final QC        |
-| `cohort_table.csv`                                             | `01_DATA/PROCESSED/` | Descriptive cohort characteristics (Table 1) |
-| `expression_ensembl_raw.csv.gz`                                | `01_DATA/PROCESSED/` | Original matched Ensembl counts              |
-| `treatments.csv`, `followup.csv`                             | `01_DATA/PROCESSED/` | Longitudinal clinical records                |
-| `DE_HRD_PyDESeq2_all_genes.csv`, `DE_HRD_PyDESeq2_top20.csv` | `01_DATA/PROCESSED/` | Exploratory differential expression results  |
-| `HRD_Hallmark_GSEA.csv`                                        | `03_RESULTS/`        | Hallmark enrichment results                  |
+| `tcga_ov_hrd.h5ad`                                             | `02_data/processed/` | Main raw count dataset for modelling         |
+| `gene_mapping.csv`                                             | `02_data/processed/` | Ensembl-to-gene-symbol mapping               |
+| `cohort_metadata.csv`                                          | `02_data/processed/` | Aligned patient metadata and final QC        |
+| `cohort_table.csv`                                             | `02_data/processed/` | Descriptive cohort characteristics (Table 1) |
+| `expression_ensembl_raw.csv.gz`                                | `02_data/processed/` | Original matched Ensembl counts              |
+| `treatments.csv`, `followup.csv`                             | `02_data/processed/` | Longitudinal clinical records                |
+| `DE_HRD_PyDESeq2_all_genes.csv`, `DE_HRD_PyDESeq2_top20.csv` | `02_data/processed/` | Exploratory differential expression results  |
+| `HRD_Hallmark_GSEA.csv`                                        | `04_results/`        | Hallmark enrichment results                  |
 
 The AnnData object contains `adata.X` (413 × 59,427 raw counts), `adata.obs` (patient IDs, HRD labels, clinical variables and QC metrics), `adata.var` (gene symbols) and `adata.uns` (dataset provenance, HRD threshold and QC denominator).
 
 ## 6. Installation and reproducibility
 
-Notebook 01 was developed using Python 3.11 in a virtual environment managed with [uv](https://docs.astral.sh/uv/).
+The environment is created with [uv](https://docs.astral.sh/uv/). `requirements.txt` lists the packages with their exact versions; `environment.yml` installs the same packages with conda (it only sets up Python and pip, then reads `requirements.txt`).
 
-From the repository root, create a local environment if you do not already have one:
+From the repository root:
 
 ```bash
-uv venv --python 3.11 .venv
-source .venv/bin/activate  # macOS / Linux
-uv pip install pandas numpy matplotlib scipy statsmodels anndata pydeseq2 gseapy ipykernel jupyterlab scikit-learn
+# with uv
+uv venv --python 3.13 .venv
+source .venv/bin/activate            # macOS / Linux
+uv pip install -r requirements.txt
+
+# or with conda
+conda env create -f environment.yml
+conda activate tcga-ov-hrd
 ```
 
-For the planned neural-network analyses, install TensorFlow/Keras versions compatible with your operating system and the shared environment. The command above is a dependency list, not a locked environment; use the team's tested dependency versions or lockfile when available. PyDESeq2 is run with one CPU in Notebook 01 to avoid multiprocessing serialization issues.
+TensorFlow and Keras (notebooks 04 and 06) are included in `requirements.txt`; after adding a package, update the file (`uv pip freeze > requirements.txt`). PyDESeq2 is run with one CPU in Notebook 01 to avoid multiprocessing serialization issues. All random steps use the seed 42.
 
 ### Running Notebook 01
 
-1. Obtain the input files from the sources in Section 2 and place them in `01_DATA/RAW/` using the exact names listed. Decompress the GENCODE GTF to `gencode.v36.annotation.gtf`.
-2. Place the DDR files inside `01_DATA/RAW/TCGA_DDR_Data_Resources/` and the clinical files in a single `clinical.project-tcga-ov.*` subdirectory of `RAW/`.
-3. Open `02_CODE/01_Cohort_Preparation_and_Exploratory_HRD.ipynb` in VS Code or Jupyter, select the project's Python environment and run the cells in order. The notebook expects its working directory to be `02_CODE/`.
-4. Ensure that `03_RESULTS/` exists before running GSEA. The notebook creates the processed-data and figure directories.
+1. Obtain the input files from the sources in Section 2 and place them in `02_data/raw/` using the exact names listed. Decompress the GENCODE GTF to `gencode.v36.annotation.gtf`.
+2. Place the DDR files inside `02_data/raw/TCGA_DDR_Data_Resources/` and the clinical files in a single `clinical.project-tcga-ov.*` subdirectory of `02_data/raw/`.
+3. Open `03_notebooks/01_Cohort_Preparation_and_Exploratory_HRD.ipynb` in VS Code or Jupyter, select the project's Python environment and run the cells in order. The notebooks expect their working directory to be `03_notebooks/`.
+4. Ensure that `04_results/` exists before running GSEA. The notebook creates the processed-data and figure directories.
 5. Reuse the exported `.h5ad` in Notebook 02; do not rerun differential expression to prepare model input features.
+6. Then run `02_Preprocessing_Splitting.ipynb` (about 1 minute), which writes the split and folds to `04_results/splits/`, and `03_Supervised_Baseline.ipynb`.
 
 To inspect the exported dataset from the repository root:
 
 ```python
 import anndata as ad
 
-adata = ad.read_h5ad("01_DATA/PROCESSED/tcga_ov_hrd.h5ad")
+adata = ad.read_h5ad("02_data/processed/tcga_ov_hrd.h5ad")
 X = adata.X                     # raw counts, patients × gene symbols
 y = adata.obs["HRD_status"]     # 0 = HRD-negative, 1 = HRD-positive
 print(adata)
@@ -182,14 +206,14 @@ print(adata)
 
 ### Shared figures and version control
 
-All notebooks use `02_CODE/scripts/utils_figures.py` to maintain a consistent graphical identity. HRD-positive tumors are purple/pink (`#8e3fb0`), HRD-negative tumors are teal (`#1b8a78`), and QC figures use the shared indigo palette.
+All notebooks use `01_scripts/utils_figures.py` to maintain a consistent graphical identity. HRD-positive tumors are purple/pink (`#8e3fb0`), HRD-negative tumors are teal (`#1b8a78`), and QC figures use the shared indigo palette.
 
 Keep raw and large processed data, virtual environments, caches and credentials out of Git unless redistribution is explicitly permitted and appropriate. Track analysis code, notebooks, dependency specifications and selected non-sensitive results. Follow the terms of TCGA/GDC and MSigDB when accessing or redistributing data.
 
 ## 7. Limitations and next steps
 
 - The sample size is small relative to the number of transcriptomic features, creating a substantial risk of overfitting.
-- Cohort eligibility, potential batch effects, tumor purity and clinical confounding require further assessment. A strictly high-grade serous cohort may differ from the current 413-patient dataset.
+- Cohort eligibility, potential batch effects, tumor purity and clinical confounding require further assessment. The cohort is restricted to G2 + G3 tumours on the clinical grade only; a molecular check (TP53, KRAS/BRAF/NRAS) would need mutation data.
 - Genomic scar-based HRD status is an imperfect proxy for current HR function. Biological controls using BRCA1/BRCA2 alterations may be explored separately if sufficiently reliable annotations are available.
 - A platinum-response endpoint has not yet been defined or validated, the main prediction task must not be restricted to patients with complete clinical follow-up.
 - No independent external validation or clinical utility has been established. This is an academic research project, not a clinical diagnostic tool.
