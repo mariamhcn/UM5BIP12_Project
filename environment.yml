@@ -1,0 +1,10 @@
+# Conda environment of the project. It only installs Python and pip, then the exact
+# versions listed in requirements.txt, so requirements.txt stays the single source of truth.
+name: tcga-ov-hrd
+channels:
+  - conda-forge
+dependencies:
+  - python=3.13
+  - pip
+  - pip:
+    - -r requirements.txt
