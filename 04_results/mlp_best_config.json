@@ -1,0 +1,23 @@
+{
+  "n_genes": 500,
+  "hidden_units": [
+    16
+  ],
+  "dropout": 0.5,
+  "l2": 0.01,
+  "learning_rate": 0.001,
+  "trial": "M14",
+  "epochs": 73,
+  "seed": 28,
+  "batch_size": 32,
+  "max_epochs": 150,
+  "patience": 15,
+  "inner_validation_fraction": 0.2,
+  "option": "B",
+  "min_cpm": 1.0,
+  "min_prop": 0.2,
+  "threshold": 0.5,
+  "repeated_cv_seed": 43,
+  "selection": "one-SE",
+  "selection_metric": "ROC-AUC"
+}

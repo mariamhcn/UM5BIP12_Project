@@ -7803,38 +7803,33 @@ a.anchor-link {
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h1 id="06---Autoencoder-experiments">06 - Autoencoder experiments<a class="anchor-link" href="#06---Autoencoder-experiments">¶</a></h1><blockquote>
-<p><strong>Course:</strong> UE UM5BIP12 - Artificial Intelligence and Deep Learning for Biology</p>
+<p><strong>Course:</strong> UM5BIP12 - Artificial Intelligence and Deep Learning for Biology</p>
 </blockquote>
 <blockquote>
 <p><strong>Author: Mariam H.</strong></p>
 </blockquote>
 <h3 id="Scientific-context-and-objectives">Scientific context and objectives<a class="anchor-link" href="#Scientific-context-and-objectives">¶</a></h3><p><strong>Main research question</strong> : Does the tumor transcriptome of high-grade serous ovarian cancer carry an HRD-associated signature, and does this signature represent a major axis of transcriptomic variation?</p>
-<p>Autoencoders (AEs) and denoising autoencoders (DAEs) were investigated to learn low-dimensional representations of ovarian cancer transcriptomic profiles without using HRD or histological grade annotations.</p>
-<p>Three methodological objectives were defined:</p>
-<ul>
-<li>Assess the influence of latent dimensionality on reconstruction performance,</li>
-<li>Investigate whether Gaussian noise injection during training improves robustness to input perturbations,</li>
-<li>Generate latent representations for subsequent molecular clustering and comparison with conventional PCA.</li>
-</ul>
-<p>The approach was motivated by previous applications of denoising autoencoders [1] in ovarian cancer [2] and by the complementary biological information captured at different latent dimensionalities [3].</p>
-<div class="highlight"><pre><span></span>NB02: common cohort and preprocessing
+<p>The nonlinear transcriptomic representations learned by conventional autoencoders (AEs) and denoising autoencoders (DAEs) are investigated as a complement to the supervised HRD classification task. Autoencoders are used to compress expression profiles without using HRD or histological grade as learning targets. The use of input corruption is motivated by Vincent et al. [1] and its application to ovarian cancer by Guo et al. [2]. Different bottleneck sizes are considered because complementary biological signals may be captured at different dimensions [3].</p>
+<p>Two questions are addressed:</p>
+<ol>
+<li><strong>Representation learning:</strong> How are reconstruction accuracy and robustness to Gaussian input perturbations affected by latent dimensionality and training noise?</li>
+<li><strong>Molecular clustering:</strong> Are HRD-associated molecular patterns captured by the learned representations, and is their clustering structure different from that of the PCA baseline (NB05)?</li>
+</ol>
+<div class="highlight"><pre><span></span>NB02: common cohort, split and preprocessing
                   │
          ┌────────┴─────────┐
          ▼                  ▼
-NB05: PCA baseline    NB06: AE / DAE
-         │             reconstruction
-         │             and robustness
-         ▼                  ▼
-      PCA scores       Latent embeddings
+ NB05: PCA baseline    NB06 / Part I: AE and DAE
+         │                  │
+         │             reconstruction + robustness
+         │                  │
          └────────┬─────────┘
                   ▼
-          Common K-means (next step)
+       NB06 / Part II: K-means comparison
+                  │
                   ▼
-       HRD / grade / TCGA subtype / purity
+        HRD / grade / molecular annotations
 </pre></div>
-<h3 id="Experimental-design">Experimental design<a class="anchor-link" href="#Experimental-design">¶</a></h3><p>Three latent dimensions (2, 8 and 16) and four training noise intensities (0, 0.1, 0.2 and 0.5) were investigated. Each configuration was trained using three random initializations, resulting in 36 training runs.</p>
-<p>Reconstruction performance was first assessed on uncorrupted validation data. Robustness was then evaluated by applying increasing levels of Gaussian noise to the validation inputs (σ = 0, 0.1, 0.2, 0.5 and 1.0), while the original expression profiles were retained as reconstruction targets.</p>
-<p>Identical input perturbations were applied to all models to ensure comparable evaluation conditions.</p>
 </div>
 </div>
 </div>
@@ -7845,11 +7840,12 @@ NB05: PCA baseline    NB06: AE / DAE
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="0.-Setup">0. Setup<a class="anchor-link" href="#0.-Setup">¶</a></h2><p>The original cohort, HRD-stratified split and five saved cross-validation folds from NB02 are reused. Fold 0 is retained for these initial experiments. The 83 held-out test patients are not used for fitting, early stopping or model comparison. Parameters, paths and seeds are defined in one cell. Existing preprocessing, model and figure utilities are imported from <code>01_scripts/</code>.</p>
+<h2 id="0.-Setup">0. Setup<a class="anchor-link" href="#0.-Setup">¶</a></h2><p>The original cohort and HRD-stratified partitions from NB02 are retained. Fold 0 is used for model fitting and validation. The 83 held-out test patients are excluded throughout this notebook. Common paths, hyperparameters and seeds are defined below.</p>
 <div class="highlight"><pre><span></span>413 patients ──┬── 330 development ──┬── 264 fit (fold 0)
                │                     └──  66 validation (fold 0)
                └──  83 held-out test     [not used]
 </pre></div>
+<p><code>RETRAIN = False</code> is used to reload existing outputs, it can be changed to <code>True</code> for a complete reproduction.</p>
 </div>
 </div>
 </div>
@@ -7861,7 +7857,7 @@ NB05: PCA baseline    NB06: AE / DAE
 <div class="jp-InputPrompt jp-InputArea-prompt">In [39]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
-<div class="highlight hl-ipython3"><pre><span></span><span class="o">%</span><span class="k">load_ext</span> autoreload
+<div class="highlight hl-ipython3"><pre><span></span><span class="o">%</span><span class="k">reload_ext</span> autoreload
 <span class="o">%</span><span class="k">autoreload</span> 2
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
@@ -7912,6 +7908,13 @@ NB05: PCA baseline    NB06: AE / DAE
 <span class="n">EVAL_NOISE_LEVELS</span> <span class="o">=</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]</span>
 
 <span class="n">OUTPUT_DIR</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">FIGURES_DIR</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="n">RETRAIN</span> <span class="o">=</span> <span class="kc">False</span>  <span class="c1">#set True to reproduce the 36 training runs</span>
+<span class="n">K_VALUES</span> <span class="o">=</span> <span class="nb">range</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">7</span><span class="p">)</span>
+<span class="n">KMEANS_SEED</span> <span class="o">=</span> <span class="mi">28</span>
+<span class="n">SCALE_LATENT</span> <span class="o">=</span> <span class="kc">True</span>  <span class="c1"># Must be shared with NB05</span>
+<span class="n">PCA_DIR</span> <span class="o">=</span> <span class="n">PROJECT</span> <span class="o">/</span> <span class="s2">"04_results"</span> <span class="o">/</span> <span class="s2">"pca_clustering"</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"fold_</span><span class="si">{</span><span class="n">VALIDATION_FOLD</span><span class="si">}</span><span class="s2">"</span>
 </pre></div>
 </div>
 </div>
@@ -7932,23 +7935,48 @@ NB05: PCA baseline    NB06: AE / DAE
 </div>
 </div>
 </div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=74d470df">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<h1 id="PART-I---Autoencoder-learning">PART I - Autoencoder learning<a class="anchor-link" href="#PART-I---Autoencoder-learning">¶</a></h1><div style="display:flex; align-items:center; justify-content:center;
+            gap:10px; text-align:center; font-size:14px;">
+<div style="background:#E6C3E2; color:#53234D; padding:15px; border-radius:8px;">
+<b>Transcriptomic data</b>
+</div>
+<p>→</p>
+<div style="background:#E6C3E2; color:#53234D; padding:15px; border-radius:8px;">
+<b>Preprocessing</b>
+</div>
+<p>→</p>
+<div style="background:#E6C3E2; color:#53234D; padding:15px; border-radius:8px;">
+<b>AE / DAE training</b>
+</div>
+<p>→</p>
+<div style="background:#E6C3E2; color:#53234D; padding:15px; border-radius:8px;">
+<b>Reconstruction &amp; robustness</b>
+</div>
+<p>→</p>
+<div style="background:#C3E4E6; color:#235053; padding:15px; border-radius:8px;">
+<b>Latent spaces</b>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 <div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=08fa6d0d">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="1.-Transcriptomic-inputs">1. Transcriptomic inputs<a class="anchor-link" href="#1.-Transcriptomic-inputs">¶</a></h2><p>Log2(CPM + 1) expression is loaded using the existing pipeline. Genes expressed at ≥1 CPM in at least 20% of fit patients are retained. The 2,000 most variable genes are then selected and standardized. All feature-selection and scaling parameters are fitted on the fit subset and applied unchanged to validation. Option A is used to avoid selecting genes according to HRD status.</p>
-<div class="highlight"><pre><span></span>STAR-counts (NB01) → log2(CPM + 1) → saved development split
-                                         │
-                    ┌────────────────────┴────────────────────┐
-                    ▼                                         ▼
-                264 fit                                  66 validation
-                    │                                         │
-         Expression filter + variance + scaler                │
-                    │                      fitted pipeline ──►│
-                    ▼                                         ▼
-            X_train (264 × 2000)                     X_val (66 × 2000)
+<h2 id="1.-Transcriptomic-inputs">1. Transcriptomic inputs<a class="anchor-link" href="#1.-Transcriptomic-inputs">¶</a></h2><p>Log2(CPM + 1) expression is loaded using the existing pipeline. Genes expressed at ≥1 CPM in at least 20% of fit patients are retained. The 2,000 most variable genes are then selected and standardized. All filtering and scaling parameters are fitted on the fit subset and applied unchanged to validation (option A, without HRD-based gene selection).</p>
+<div class="highlight"><pre><span></span>STAR-counts → log₂(CPM + 1) → saved development split
+                            ├─ 264 fit → fit filter, variance, scaler → X_train
+                            └─  66 val → apply fitted pipeline        → X_val
 </pre></div>
 </div>
 </div>
@@ -8005,7 +8033,7 @@ Validation set : (66, 2000)
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p><strong>Output interpretation.</strong> The expected matrices of 264 × 2,000 and 66 × 2,000 are obtained. The same 2,000 input features are retained in both subsets. Since the number of genes greatly exceeds the number of fit patients, compression and regularization are justified.</p>
+<p><strong>Output interpretation.</strong> The expected matrices of 264 × 2,000 and 66 × 2,000 are obtained. The same genes and training-derived scaling are used in both subsets. The large feature/sample ratio motivates dimensionality reduction and regularization.</p>
 </div>
 </div>
 </div>
@@ -8016,18 +8044,14 @@ Validation set : (66, 2000)
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h1 id="2.-Autoencoder-architecture">2. Autoencoder architecture<a class="anchor-link" href="#2.-Autoencoder-architecture">¶</a></h1><p>A symmetric dense architecture is used. Nonlinear hidden layers (ReLU) are combined with a linear bottleneck and linear output, allowing standardized expression values to be reconstructed. A conventional AE is obtained with zero noise, a DAE is obtained by adding Gaussian noise to its input during training [1,2]. The same original expression matrix is used as the reconstruction target in both cases.</p>
-<div class="highlight"><pre><span></span>Training:      x ──► GaussianNoise(σ) ──► Encoder ──► z ──► Decoder ──► x̂
-               └────────────────────── clean target ──────────────────┘
-
+<h2 id="2.-Autoencoder-architecture">2. Autoencoder architecture<a class="anchor-link" href="#2.-Autoencoder-architecture">¶</a></h2><p>A symmetric dense architecture with ReLU hidden layers, a linear bottleneck and a linear reconstruction layer is used. Gaussian noise is added during training only for the DAE [1,2,4]. The original expression profile is retained as the target. An AE is obtained by setting the noise standard deviation to zero. L2 regularization and early stopping are used to limit overfitting.</p>
+<div class="highlight"><pre><span></span>Training:    x → GaussianNoise(σ_train) → encoder → z → decoder → x̂
+             └──────────────── clean reconstruction target ─────┘
 Architecture:  2000 → 128 → 64 → z → 64 → 128 → 2000
                                  z ∈ {2, 8, 16}
-
-Evaluation:    x_val           → trained AE/DAE → x̂_clean
-               x_val + ε       → trained AE/DAE → x̂_noisy
-               Both outputs are compared with the same clean x_val.
+Evaluation:  x_val or x_val + ε → trained AE/DAE → x̂
+             (GaussianNoise layer inactive, target = clean x_val)
 </pre></div>
-<p><code>GaussianNoise</code> is active during training only [4]. Validation curves are computed on clean input. A common independently generated Gaussian perturbation (SD = 0.2, seed 28) is applied to validation inputs for the explicit robustness comparison. Experimental parameters and software versions are saved for reproducibility.</p>
 </div>
 </div>
 </div>
@@ -8130,7 +8154,7 @@ Evaluation:    x_val           → trained AE/DAE → x̂_clean
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p><strong>Output interpretation.</strong> The example model with a 2D bottleneck contains 531,026 trainable parameters, the Gaussian noise layer introduces no trainable parameters. Expression is compressed from 2,000 features to two coordinates per sample and reconstructed to 2,000 features. This parameter count is applied to 264 fit patients, so early stopping and L2 regularization are important.</p>
+<p><strong>Interpretation.</strong> The example with a two-dimensional bottleneck contains 531,026 trainable parameters. No parameters are introduced by GaussianNoise. Given the 264 fit patients, the high capacity of the network remains a limitation despite regularization.</p>
 </div>
 </div>
 </div>
@@ -8141,10 +8165,7 @@ Evaluation:    x_val           → trained AE/DAE → x̂_clean
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="3.-Experimental-design-and-training">3. Experimental design and training<a class="anchor-link" href="#3.-Experimental-design-and-training">¶</a></h2><p>The latent dimension and the training noise intensity are varied while the other hyperparameters are kept fixed. Three latent dimensions are considered to evaluate the compression trade-off [3]. Three noise levels are used to compare AE and DAE under matched architectural conditions [1,2].</p>
-<blockquote>
-<p>Each configuration is repeated with three seeds to assess initialization sensitivity on the same fold.</p>
-</blockquote>
+<h2 id="3.-Experimental-design">3. Experimental design<a class="anchor-link" href="#3.-Experimental-design">¶</a></h2><p>Three latent dimensions (2, 8, 16) and four training noise levels (0, 0.1, 0.2, 0.5) are compared under the same architectural conditions. Each configuration is repeated with three random seeds. Clean validation MSE is used for early stopping. Robustness is assessed at evaluation noise SDs of 0, 0.1, 0.2, 0.5 and 1.0. SD 0.2 is retained as a reference for the noise/penalty comparison. The same Gaussian noise realization is applied to all models at a given evaluation intensity.</p>
 <table>
 <thead>
 <tr>
@@ -8183,8 +8204,10 @@ Evaluation:    x_val           → trained AE/DAE → x̂_clean
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span>3 latent dimensions × 4 training noise levels = 12 configurations
-                                    × 3 seeds = 36 trained models
+<div class="highlight"><pre><span></span>3 dimensions × 4 training noise levels × 3 seeds = 36 trained models
+                    ├─ clean validation MSE
+                    ├─ MSE at five evaluation noise intensities
+                    └─ fit and validation latent representations
 </pre></div>
 </div>
 </div>
@@ -8309,7 +8332,7 @@ Evaluation:    x_val           → trained AE/DAE → x̂_clean
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p><strong>Output interpretation.</strong> Twelve distinct configurations are listed: three standard AEs and nine DAEs. Only compression and corruption strength differ between configurations.</p>
+<p><strong>Interpretation.</strong> Twelve configurations (three AEs and nine DAEs) are compared. Compression and corruption strength are varied while the other parameters are held constant.</p>
 </div>
 </div>
 </div>
@@ -8320,14 +8343,10 @@ Evaluation:    x_val           → trained AE/DAE → x̂_clean
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="3.1-Model-fitting-and-reconstruction">3.1 Model fitting and reconstruction<a class="anchor-link" href="#3.1-Model-fitting-and-reconstruction">¶</a></h2><p>Each model is initialized with the specified seed and fitted to the same training matrix. Early stopping is applied using clean validation MSE, with the best weights restored by the model-fitting utility (as implemented in the project script). Clean and perturbed validation reconstruction errors are then calculated. Models, histories and latent coordinates are saved separately for each run.</p>
-<div class="highlight"><pre><span></span>Configuration + seed → fit model → early stopping on clean validation MSE
-                                      │
-                       ┌──────────────┴──────────────┐
-                       ▼                             ▼
-                 clean / noisy MSE              trained encoder
-                       │                             │
-                 results table                 train / val embeddings
+<h2 id="4.-Model-fitting-and-latent-extraction">4. Model fitting and latent extraction<a class="anchor-link" href="#4.-Model-fitting-and-latent-extraction">¶</a></h2><p>Each model is trained on the same fit matrix and early stopping is applied on clean validation MSE. The best weights are restored. Clean and perturbed reconstruction errors are computed against the original validation inputs. Models, histories and latent coordinates are saved per run. Existing outputs are reloaded when retraining is disabled.</p>
+<div class="highlight"><pre><span></span>Configuration + seed → training → best restored weights
+                            ├─ history / reconstruction metrics
+                            └─ encoder → Z_train and Z_val (patient IDs retained)
 </pre></div>
 </div>
 </div>
@@ -8340,45 +8359,58 @@ Evaluation:    x_val           → trained AE/DAE → x̂_clean
 <div class="jp-InputPrompt jp-InputArea-prompt">In [43]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
-<div class="highlight hl-ipython3"><pre><span></span><span class="n">results</span> <span class="o">=</span> <span class="p">[]</span>
-<span class="n">curves</span> <span class="o">=</span> <span class="p">{}</span>
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">if</span> <span class="n">RETRAIN</span><span class="p">:</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">curves</span> <span class="o">=</span> <span class="p">{}</span>
 
-<span class="k">for</span> <span class="n">dim</span><span class="p">,</span> <span class="n">noise</span><span class="p">,</span> <span class="n">seed</span> <span class="ow">in</span> <span class="n">product</span><span class="p">(</span><span class="n">LATENT_DIMS</span><span class="p">,</span> <span class="n">NOISE_LEVELS</span><span class="p">,</span> <span class="n">SEEDS</span><span class="p">):</span>
-    <span class="n">keras</span><span class="o">.</span><span class="n">backend</span><span class="o">.</span><span class="n">clear_session</span><span class="p">()</span>
-    <span class="n">keras</span><span class="o">.</span><span class="n">utils</span><span class="o">.</span><span class="n">set_random_seed</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">dim</span><span class="p">,</span> <span class="n">noise</span><span class="p">,</span> <span class="n">seed</span> <span class="ow">in</span> <span class="n">product</span><span class="p">(</span><span class="n">LATENT_DIMS</span><span class="p">,</span> <span class="n">NOISE_LEVELS</span><span class="p">,</span> <span class="n">SEEDS</span><span class="p">):</span>
+        <span class="n">keras</span><span class="o">.</span><span class="n">backend</span><span class="o">.</span><span class="n">clear_session</span><span class="p">()</span>
+        <span class="n">keras</span><span class="o">.</span><span class="n">utils</span><span class="o">.</span><span class="n">set_random_seed</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
 
-    <span class="n">kind</span> <span class="o">=</span> <span class="s2">"AE"</span> <span class="k">if</span> <span class="n">noise</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="s2">"DAE"</span>
-    <span class="n">run_name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">_z</span><span class="si">{</span><span class="n">dim</span><span class="si">}</span><span class="s2">_noise</span><span class="si">{</span><span class="n">noise</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">_seed</span><span class="si">{</span><span class="n">seed</span><span class="si">}</span><span class="s2">"</span>
+        <span class="n">kind</span> <span class="o">=</span> <span class="s2">"AE"</span> <span class="k">if</span> <span class="n">noise</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="s2">"DAE"</span>
+        <span class="n">run_name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">_z</span><span class="si">{</span><span class="n">dim</span><span class="si">}</span><span class="s2">_noise</span><span class="si">{</span><span class="n">noise</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">_seed</span><span class="si">{</span><span class="n">seed</span><span class="si">}</span><span class="s2">"</span>
 
-    <span class="c1">#Model training</span>
-    <span class="n">autoencoder</span><span class="p">,</span> <span class="n">encoder</span> <span class="o">=</span> <span class="n">build_autoencoder</span><span class="p">(</span><span class="n">X_train</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">dim</span><span class="p">,</span> <span class="n">noise</span><span class="p">)</span>
-    <span class="n">history</span> <span class="o">=</span> <span class="n">fit_autoencoder</span><span class="p">(</span><span class="n">autoencoder</span><span class="p">,</span> <span class="n">X_train</span><span class="p">,</span> <span class="n">X_val</span><span class="p">,</span> <span class="n">epochs</span><span class="o">=</span><span class="n">EPOCHS</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="n">BATCH_SIZE</span><span class="p">,</span> <span class="n">patience</span><span class="o">=</span><span class="n">PATIENCE</span><span class="p">)</span>
+        <span class="c1">#Model training</span>
+        <span class="n">autoencoder</span><span class="p">,</span> <span class="n">encoder</span> <span class="o">=</span> <span class="n">build_autoencoder</span><span class="p">(</span><span class="n">X_train</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">dim</span><span class="p">,</span> <span class="n">noise</span><span class="p">)</span>
+        <span class="n">history</span> <span class="o">=</span> <span class="n">fit_autoencoder</span><span class="p">(</span><span class="n">autoencoder</span><span class="p">,</span> <span class="n">X_train</span><span class="p">,</span> <span class="n">X_val</span><span class="p">,</span> <span class="n">epochs</span><span class="o">=</span><span class="n">EPOCHS</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="n">BATCH_SIZE</span><span class="p">,</span> <span class="n">patience</span><span class="o">=</span><span class="n">PATIENCE</span><span class="p">)</span>
 
-    <span class="c1">#Reconstruction evaluation</span>
-    <span class="n">clean_mse</span> <span class="o">=</span> <span class="n">mean_squared_error</span><span class="p">(</span><span class="n">X_val</span><span class="p">,</span> <span class="n">autoencoder</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">X_val</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
-    <span class="n">noisy_mse</span> <span class="o">=</span> <span class="n">mean_squared_error</span><span class="p">(</span><span class="n">X_val</span><span class="p">,</span> <span class="n">autoencoder</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">X_val_noisy</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
+        <span class="c1">#Reconstruction evaluation</span>
+        <span class="n">clean_mse</span> <span class="o">=</span> <span class="n">mean_squared_error</span><span class="p">(</span><span class="n">X_val</span><span class="p">,</span> <span class="n">autoencoder</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">X_val</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
+        <span class="n">noisy_mse</span> <span class="o">=</span> <span class="n">mean_squared_error</span><span class="p">(</span><span class="n">X_val</span><span class="p">,</span> <span class="n">autoencoder</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">X_val_noisy</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
 
-    <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"run"</span><span class="p">:</span> <span class="n">run_name</span><span class="p">,</span>
-                   <span class="s2">"model"</span><span class="p">:</span> <span class="n">kind</span><span class="p">,</span>
-                   <span class="s2">"latent_dim"</span><span class="p">:</span> <span class="n">dim</span><span class="p">,</span>
-                   <span class="s2">"noise_std"</span><span class="p">:</span> <span class="n">noise</span><span class="p">,</span>
-                   <span class="s2">"seed"</span><span class="p">:</span> <span class="n">seed</span><span class="p">,</span>
-                   <span class="s2">"epochs"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">history</span><span class="o">.</span><span class="n">history</span><span class="p">[</span><span class="s2">"loss"</span><span class="p">]),</span>
-                   <span class="s2">"best_epoch"</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="n">history</span><span class="o">.</span><span class="n">history</span><span class="p">[</span><span class="s2">"val_mse"</span><span class="p">])</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span>
-                   <span class="s2">"clean_val_mse"</span><span class="p">:</span> <span class="n">clean_mse</span><span class="p">,</span>
-                   <span class="s2">"noisy_val_mse"</span><span class="p">:</span> <span class="n">noisy_mse</span><span class="p">,</span>
-                   <span class="s2">"noise_penalty"</span><span class="p">:</span> <span class="n">noisy_mse</span> <span class="o">-</span> <span class="n">clean_mse</span><span class="p">})</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"run"</span><span class="p">:</span> <span class="n">run_name</span><span class="p">,</span>
+                       <span class="s2">"model"</span><span class="p">:</span> <span class="n">kind</span><span class="p">,</span>
+                       <span class="s2">"latent_dim"</span><span class="p">:</span> <span class="n">dim</span><span class="p">,</span>
+                       <span class="s2">"noise_std"</span><span class="p">:</span> <span class="n">noise</span><span class="p">,</span>
+                       <span class="s2">"seed"</span><span class="p">:</span> <span class="n">seed</span><span class="p">,</span>
+                       <span class="s2">"epochs"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">history</span><span class="o">.</span><span class="n">history</span><span class="p">[</span><span class="s2">"loss"</span><span class="p">]),</span>
+                       <span class="s2">"best_epoch"</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="n">history</span><span class="o">.</span><span class="n">history</span><span class="p">[</span><span class="s2">"val_mse"</span><span class="p">])</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span>
+                       <span class="s2">"clean_val_mse"</span><span class="p">:</span> <span class="n">clean_mse</span><span class="p">,</span>
+                       <span class="s2">"noisy_val_mse"</span><span class="p">:</span> <span class="n">noisy_mse</span><span class="p">,</span>
+                       <span class="s2">"noise_penalty"</span><span class="p">:</span> <span class="n">noisy_mse</span> <span class="o">-</span> <span class="n">clean_mse</span><span class="p">})</span>
 
-    <span class="c1">#Set aside learning curves for visualization</span>
-    <span class="k">if</span> <span class="n">seed</span> <span class="o">==</span> <span class="n">SEEDS</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
-        <span class="n">curves</span><span class="p">[</span><span class="n">dim</span><span class="p">,</span> <span class="n">noise</span><span class="p">]</span> <span class="o">=</span> <span class="n">history</span><span class="o">.</span><span class="n">history</span><span class="p">[</span><span class="s2">"val_mse"</span><span class="p">]</span>
+        <span class="c1">#Set aside learning curves for visualization</span>
+        <span class="k">if</span> <span class="n">seed</span> <span class="o">==</span> <span class="n">SEEDS</span><span class="p">[</span><span class="mi">0</span><span class="p">]:</span>
+            <span class="n">curves</span><span class="p">[</span><span class="n">dim</span><span class="p">,</span> <span class="n">noise</span><span class="p">]</span> <span class="o">=</span> <span class="n">history</span><span class="o">.</span><span class="n">history</span><span class="p">[</span><span class="s2">"val_mse"</span><span class="p">]</span>
 
-    <span class="c1">#Save outputs</span>
-    <span class="n">save_autoencoder_run</span><span class="p">(</span><span class="n">autoencoder</span><span class="p">,</span> <span class="n">encoder</span><span class="p">,</span> <span class="n">history</span><span class="p">,</span> <span class="n">OUTPUT_DIR</span> <span class="o">/</span> <span class="n">run_name</span><span class="p">,</span> 
-                         <span class="n">X_train</span><span class="p">,</span> <span class="n">X_val</span><span class="p">,</span> <span class="n">trains_ids</span><span class="p">,</span> <span class="n">val_ids</span><span class="p">)</span>
+        <span class="c1">#Save outputs</span>
+        <span class="n">save_autoencoder_run</span><span class="p">(</span><span class="n">autoencoder</span><span class="p">,</span> <span class="n">encoder</span><span class="p">,</span> <span class="n">history</span><span class="p">,</span> <span class="n">OUTPUT_DIR</span> <span class="o">/</span> <span class="n">run_name</span><span class="p">,</span> 
+                             <span class="n">X_train</span><span class="p">,</span> <span class="n">X_val</span><span class="p">,</span> <span class="n">train_ids</span><span class="p">,</span> <span class="n">val_ids</span><span class="p">)</span>
 
-    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">run_name</span><span class="si">}</span><span class="s2">: MSE = </span><span class="si">{</span><span class="n">clean_mse</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-    
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">run_name</span><span class="si">}</span><span class="s2">: MSE = </span><span class="si">{</span><span class="n">clean_mse</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        
+
+    <span class="n">results</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">results</span><span class="p">)</span>
+    <span class="n">results</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">OUTPUT_DIR</span> <span class="o">/</span> <span class="s2">"experiment_results.csv"</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">OUTPUT_DIR</span> <span class="o">/</span> <span class="s2">"experiment_results.csv"</span><span class="p">)</span>
+    <span class="n">curves</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">results</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">results</span><span class="p">[</span><span class="s2">"seed"</span><span class="p">]</span> <span class="o">==</span> <span class="n">SEEDS</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span><span class="o">.</span><span class="n">itertuples</span><span class="p">():</span>
+        <span class="n">history</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="n">OUTPUT_DIR</span> <span class="o">/</span> <span class="n">row</span><span class="o">.</span><span class="n">run</span> <span class="o">/</span> <span class="s2">"history.csv"</span><span class="p">)</span>
+        <span class="n">curves</span><span class="p">[</span><span class="n">row</span><span class="o">.</span><span class="n">latent_dim</span><span class="p">,</span> <span class="n">row</span><span class="o">.</span><span class="n">noise_std</span><span class="p">]</span> <span class="o">=</span> <span class="n">history</span><span class="p">[</span><span class="s2">"val_mse"</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Loaded </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="p">)</span><span class="si">}</span><span class="s2"> existing runs."</span><span class="p">)</span>
+
+<span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">LATENT_DIMS</span><span class="p">)</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">NOISE_LEVELS</span><span class="p">)</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">SEEDS</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
@@ -8565,7 +8597,7 @@ DAE_z16_noise0.5_seed456: MSE = 0.7216
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p><strong>Output interpretation.</strong> One row is stored per initialization. The first five rows confirm that the runs with z = 2 stopped after 24-39 epochs, far below the maximum of 200. Best epochs of 9-24 are reported for these rows. The difference <code>noisy_val_mse − clean_val_mse</code> is small and can be negative. The full results table is retained for aggregation.</p>
+<p><strong>Interpretation.</strong> One row is retained per initialization. For the first five runs, early stopping occurs after 24–39 epochs, far below the maximum of 200. Small positive or negative noise penalties are observed.</p>
 </div>
 </div>
 </div>
@@ -8576,9 +8608,9 @@ DAE_z16_noise0.5_seed456: MSE = 0.7216
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="4.-Reconstruction-and-robustness">4. Reconstruction and robustness<a class="anchor-link" href="#4.-Reconstruction-and-robustness">¶</a></h2><p>The reconstruction errors of the runs per configuration are summarized by their mean and standard deviation.</p>
-<div class="highlight"><pre><span></span>36 run-level metrics ── group by (z, training noise SD) ──► mean ± SD
-Clean validation x ── zero prediction ────────────────────► reference MSE
+<h2 id="5.-Reconstruction-performance">5. Reconstruction performance<a class="anchor-link" href="#5.-Reconstruction-performance">¶</a></h2><h3 id="5.1.-Summary-and-reference-reconstruction">5.1. Summary and reference reconstruction<a class="anchor-link" href="#5.1.-Summary-and-reference-reconstruction">¶</a></h3><p>Mean and standard deviation (SD) across the three initializations are reported for each configuration. A zero prediction in standardized expression space, corresponding to the fit-set mean expression of each gene, is used as a simple reference.</p>
+<div class="highlight"><pre><span></span>36 run-level results → group by (latent dimension, training noise) → mean ± SD
+Clean validation expression → predict fit-set mean → reference MSE
 </pre></div>
 </div>
 </div>
@@ -8588,11 +8620,11 @@ Clean validation x ── zero prediction ────────────�
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [45]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [52]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">summary</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">groupby</span><span class="p">([</span><span class="s2">"latent_dim"</span><span class="p">,</span> <span class="s2">"noise_std"</span><span class="p">])[[</span><span class="s2">"clean_val_mse"</span><span class="p">,</span> <span class="s2">"noisy_val_mse"</span><span class="p">,</span> <span class="s2">"noise_penalty"</span><span class="p">]]</span><span class="o">.</span><span class="n">agg</span><span class="p">([</span><span class="s2">"mean"</span><span class="p">,</span> <span class="s2">"std"</span><span class="p">])</span>
-<span class="n">summary</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span>
+<span class="n">display</span><span class="p">(</span><span class="n">summary</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">4</span><span class="p">))</span>
 <span class="n">summary</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">OUTPUT_DIR</span> <span class="o">/</span> <span class="s2">"summary.csv"</span><span class="p">)</span>
 
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Mean-expression reference MSE: </span><span class="si">{</span><span class="n">mean_squared_error</span><span class="p">(</span><span class="n">X_val</span><span class="p">,</span><span class="w"> </span><span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">X_val</span><span class="p">))</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
@@ -8605,6 +8637,174 @@ Clean validation x ── zero prediction ────────────�
 <div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
 </div>
 <div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead tr th {
+        text-align: left;
+    }
+
+    .dataframe thead tr:last-of-type th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr>
+<th></th>
+<th></th>
+<th colspan="2" halign="left">clean_val_mse</th>
+<th colspan="2" halign="left">noisy_val_mse</th>
+<th colspan="2" halign="left">noise_penalty</th>
+</tr>
+<tr>
+<th></th>
+<th></th>
+<th>mean</th>
+<th>std</th>
+<th>mean</th>
+<th>std</th>
+<th>mean</th>
+<th>std</th>
+</tr>
+<tr>
+<th>latent_dim</th>
+<th>noise_std</th>
+<th></th>
+<th></th>
+<th></th>
+<th></th>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th rowspan="4" valign="top">2</th>
+<th>0.0</th>
+<td>0.8190</td>
+<td>0.0008</td>
+<td>0.8191</td>
+<td>0.0009</td>
+<td>0.0001</td>
+<td>0.0001</td>
+</tr>
+<tr>
+<th>0.1</th>
+<td>0.8274</td>
+<td>0.0078</td>
+<td>0.8274</td>
+<td>0.0076</td>
+<td>-0.0001</td>
+<td>0.0007</td>
+</tr>
+<tr>
+<th>0.2</th>
+<td>0.8193</td>
+<td>0.0022</td>
+<td>0.8193</td>
+<td>0.0022</td>
+<td>0.0000</td>
+<td>0.0000</td>
+</tr>
+<tr>
+<th>0.5</th>
+<td>0.8231</td>
+<td>0.0088</td>
+<td>0.8232</td>
+<td>0.0087</td>
+<td>0.0000</td>
+<td>0.0002</td>
+</tr>
+<tr>
+<th rowspan="4" valign="top">8</th>
+<th>0.0</th>
+<td>0.7409</td>
+<td>0.0029</td>
+<td>0.7413</td>
+<td>0.0032</td>
+<td>0.0004</td>
+<td>0.0003</td>
+</tr>
+<tr>
+<th>0.1</th>
+<td>0.7470</td>
+<td>0.0061</td>
+<td>0.7473</td>
+<td>0.0061</td>
+<td>0.0003</td>
+<td>0.0001</td>
+</tr>
+<tr>
+<th>0.2</th>
+<td>0.7452</td>
+<td>0.0033</td>
+<td>0.7454</td>
+<td>0.0033</td>
+<td>0.0002</td>
+<td>0.0001</td>
+</tr>
+<tr>
+<th>0.5</th>
+<td>0.7416</td>
+<td>0.0050</td>
+<td>0.7416</td>
+<td>0.0051</td>
+<td>0.0000</td>
+<td>0.0001</td>
+</tr>
+<tr>
+<th rowspan="4" valign="top">16</th>
+<th>0.0</th>
+<td>0.7148</td>
+<td>0.0067</td>
+<td>0.7155</td>
+<td>0.0068</td>
+<td>0.0007</td>
+<td>0.0004</td>
+</tr>
+<tr>
+<th>0.1</th>
+<td>0.7136</td>
+<td>0.0102</td>
+<td>0.7138</td>
+<td>0.0102</td>
+<td>0.0001</td>
+<td>0.0001</td>
+</tr>
+<tr>
+<th>0.2</th>
+<td>0.7130</td>
+<td>0.0073</td>
+<td>0.7130</td>
+<td>0.0072</td>
+<td>0.0000</td>
+<td>0.0002</td>
+</tr>
+<tr>
+<th>0.5</th>
+<td>0.7099</td>
+<td>0.0108</td>
+<td>0.7102</td>
+<td>0.0111</td>
+<td>0.0004</td>
+<td>0.0002</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
@@ -8621,6 +8821,7 @@ Clean validation x ── zero prediction ────────────�
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<p><strong>Interpretation.</strong> The mean-expression reference MSE is 1.0114, whereas the lowest mean reconstruction error is approximately 0.710 (z = 16, σ = 0.5). The effect of dimensionality is larger than the differences between training noise levels.</p>
 </div>
 </div>
 </div>
@@ -8631,9 +8832,8 @@ Clean validation x ── zero prediction ────────────�
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h3 id="4.1.-Learning-dynamics">4.1. Learning dynamics<a class="anchor-link" href="#4.1.-Learning-dynamics">¶</a></h3><p>Clean validation MSE is plotted across epochs for each dimension and training noise intensity. Only the predefined first seed (28) is represented to avoid selecting the most favorable learning curve.</p>
-<div class="highlight"><pre><span></span>Saved epoch-level val_mse → seed 28 → 3 panels (z = 2, 8, 16)
-                                      4 curves per panel (σ = 0, 0.1, 0.2, 0.5)
+<h3 id="5.2.-Learning-dynamics">5.2. Learning dynamics<a class="anchor-link" href="#5.2.-Learning-dynamics">¶</a></h3><p>Clean validation MSE is plotted across epochs for seed 28, rather than the best-performing initialization.</p>
+<div class="highlight"><pre><span></span>Saved val_mse histories → seed 28 → three dimension panels / four noise curves
 </pre></div>
 </div>
 </div>
@@ -8685,7 +8885,7 @@ Clean validation x ── zero prediction ────────────�
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p><strong>Figure 1 - Interpretation.</strong></p>
+<p><strong>Figure 1 - Interpretation.</strong> A rapid decrease in validation MSE is followed by stabilization. Lower reconstruction errors are generally obtained with larger bottlenecks. The learning curves for AE and DAE are similar because GaussianNoise is inactive during validation. An increase near the end of training is compatible with overfitting, although training curves would be needed to characterize it more directly.</p>
 </div>
 </div>
 </div>
@@ -8696,10 +8896,9 @@ Clean validation x ── zero prediction ────────────�
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h3 id="4.2.-Effect-of-compression-and-training-noise">4.2. Effect of compression and training noise<a class="anchor-link" href="#4.2.-Effect-of-compression-and-training-noise">¶</a></h3><p>Mean validation MSE and its standard deviation across seeds are plotted for clean and perturbed inputs. The same noise realization is used for all models.</p>
-<div class="highlight"><pre><span></span>Clean x_val ─────► model ──► MSE vs clean x_val ──► left panel
-Perturbed x_val ─► model ──► MSE vs clean x_val ──► right panel
-                       (same fitted weights)
+<h3 id="5.3.-Effect-of-compression-and-training-noise">5.3. Effect of compression and training noise<a class="anchor-link" href="#5.3.-Effect-of-compression-and-training-noise">¶</a></h3><p>Mean validation MSE and SD are compared for clean inputs and inputs perturbed at evaluation SD 0.2. Both predictions are evaluated against clean expression profiles.</p>
+<div class="highlight"><pre><span></span>Clean x_val ──────► trained model → MSE against x_val (left)
+Perturbed x_val ──► same model    → MSE against x_val (right)
 </pre></div>
 </div>
 </div>
@@ -8747,7 +8946,7 @@ Perturbed x_val ─► model ──► MSE vs clean x_val ──► right panel
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p><strong>Figure 2 - Interpretation.</strong></p>
+<p><strong>Figure 2 - Interpretation.</strong> The reconstruction error decreases strongly from two to sixteen latent dimensions. At z = 16, the lowest mean MSE is obtained with training noise SD 0.5, but the differences between noise levels remain small relative to initialization variability. A clear reconstruction advantage of DAE over AE cannot be established.</p>
 </div>
 </div>
 </div>
@@ -8758,6 +8957,9 @@ Perturbed x_val ─► model ──► MSE vs clean x_val ──► right panel
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<h2 id="6.-Robustness-to-input-perturbations">6. Robustness to input perturbations<a class="anchor-link" href="#6.-Robustness-to-input-perturbations">¶</a></h2><h3 id="6.1.-Noise-penalty-at-the-reference-intensity">6.1. Noise penalty at the reference intensity<a class="anchor-link" href="#6.1.-Noise-penalty-at-the-reference-intensity">¶</a></h3><p>The change in MSE at evaluation noise SD 0.2 is calculated for each run: ΔMSE = MSE(noisy input) - MSE(clean input). Individual initializations are shown to avoid hiding variability.</p>
+<div class="highlight"><pre><span></span>Noisy MSE − clean MSE → ΔMSE per run → comparison by dimension / training noise
+</pre></div>
 </div>
 </div>
 </div>
@@ -8800,14 +9002,29 @@ Perturbed x_val ─► model ──► MSE vs clean x_val ──► right panel
 </div>
 </div>
 </div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=d726fe8d">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<p><strong>Figure 3 - Interpretation.</strong> Small reconstruction penalties are observed, with occasional negative values for the specific noise realization used. Some DAE configurations exhibit lower penalties, but a consistent relationship with training noise intensity is not established. The small magnitude of the differences motivates the evaluation across a broader range of perturbations.</p>
+</div>
+</div>
+</div>
+</div>
 <div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=85537122">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h3 id="4.3-Robustness-to-input-perturbations">4.3 Robustness to input perturbations<a class="anchor-link" href="#4.3-Robustness-to-input-perturbations">¶</a></h3><p>To assess sensitivity to input perturbations, Gaussian noise of increasing intensity was added to the validation expression matrix. The reconstruction error was computed against the original, uncorrupted expression profiles.</p>
-<p>Mean reconstruction errors and standard deviations across the three model initializations were reported for each configuration.</p>
+<h3 id="6.2.-Robustness-across-increasing-noise-intensities">6.2. Robustness across increasing noise intensities<a class="anchor-link" href="#6.2.-Robustness-across-increasing-noise-intensities">¶</a></h3><p>The trained models are reloaded without further optimization. A shared Gaussian noise matrix is scaled to each evaluation intensity, and reconstruction MSE is computed against clean validation profiles. Mean and SD across model initializations are plotted.</p>
+<div class="highlight"><pre><span></span>Saved AE / DAE → input x_val + σ_eval ε (same ε across all runs)
+                  σ_eval = 0, 0.1, 0.2, 0.5, 1.0
+                         ↓
+                MSE against clean x_val → robustness curves
+</pre></div>
 </div>
 </div>
 </div>
@@ -8819,8 +9036,7 @@ Perturbed x_val ─► model ──► MSE vs clean x_val ──► right panel
 <div class="jp-InputPrompt jp-InputArea-prompt">In [49]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
-<div class="highlight hl-ipython3"><pre><span></span><span class="n">EVAL_NOISE_LEVELS</span> <span class="o">=</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]</span>
-<span class="n">robustness</span> <span class="o">=</span> <span class="p">[]</span>
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">robustness</span> <span class="o">=</span> <span class="p">[]</span>
 
 <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">28</span><span class="p">)</span>
 <span class="n">noise</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="n">X_val</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"float32"</span><span class="p">)</span>
@@ -8879,38 +9095,31 @@ Perturbed x_val ─► model ──► MSE vs clean x_val ──► right panel
 </div>
 </div>
 </div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=474e41a4">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<p><strong>Figure 4 - Interpretation.</strong> Reconstruction remains relatively stable up to evaluation SD 1.0. The MSE increases slightly, especially at z = 8 and z = 16. The DAE trained at SD 0.5 yields comparatively low errors at these dimensions, but the SD bands overlap. The differences are too small to establish consistent superiority.</p>
+</div>
+</div>
+</div>
+</div>
 <div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=4ec99a0b">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="Conclusion-and-perspectives">Conclusion and perspectives<a class="anchor-link" href="#Conclusion-and-perspectives">¶</a></h2><p>Low-dimensional transcriptomic representations were successfully generated using conventional and denoising autoencoders. Increasing latent dimensionality resulted in improved reconstruction performance, whereas Gaussian noise injection provided limited additional benefits under the investigated conditions.</p>
-<p>The robustness analysis indicated that reconstruction performance was largely maintained despite increasing input perturbations. Although promising results were obtained with higher training noise intensities, no optimal denoising configuration could be conclusively identified.</p>
-<p>Since reconstruction accuracy does not necessarily reflect the biological relevance of latent representations, all configurations were retained for subsequent K-means clustering. Their ability to capture HRD-associated molecular heterogeneity will be investigated and compared with PCA-based representations.</p>
-</div>
-</div>
-</div>
-</div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=1a4c3966">
-<div class="jp-Cell-inputWrapper" tabindex="0">
-<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
-</div>
-<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
-</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="Outputs-used-by-the-next-notebooks">Outputs used by the next notebooks<a class="anchor-link" href="#Outputs-used-by-the-next-notebooks">¶</a></h2><p>The fitted preprocessing pipeline, selected gene list and patient partition table are saved to ensure the PCA and autoencoder analyses can be aligned. All run-specific encoders and embeddings were saved during training. No additional split or grade filter is applied.</p>
+<h2 id="7.-Part-I-conclusion-and-saved-outputs">7. Part I conclusion and saved outputs<a class="anchor-link" href="#7.-Part-I-conclusion-and-saved-outputs">¶</a></h2><p><strong>The reconstruction error is mainly influenced by bottleneck dimensionality, whereas the additional benefit of Gaussian noise injection remains limited.</strong></p>
 <div class="highlight"><pre><span></span>04_results/autoencoder/fold_0/
-├── settings.json
-├── experiment_results.csv / summary.csv
-├── selected_genes.csv / preprocessing_pipeline.joblib
-├── fold_patients.csv
+├── settings.json / experiment_results.csv / summary.csv
+├── robustness_results.csv
+├── selected_genes.csv / preprocessing_pipeline.joblib / fold_patients.csv
 └── [run_name]/
-    ├── autoencoder.keras / encoder.keras
-    ├── history.csv
+    ├── autoencoder.keras / encoder.keras / history.csv
     └── latent_train.csv / latent_val.csv
-
-05_figures/autoencoder/fold_0/
-└── ae_validation_learning_curves.png / ae_reconstruction_comparison.png
 </pre></div>
 </div>
 </div>
@@ -8929,10 +9138,47 @@ Perturbed x_val ─► model ──► MSE vs clean x_val ──► right panel
 
 <span class="c1"># Save patient IDs for comparison with the PCA baseline</span>
 <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"patient_id"</span><span class="p">:</span> <span class="n">X_dev</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="s2">"partition"</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">X_dev</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">val_ids</span><span class="p">),</span> <span class="s2">"validation"</span><span class="p">,</span> <span class="s2">"fit"</span><span class="p">)})</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">OUTPUT_DIR</span> <span class="o">/</span> <span class="s2">"fold_patients.csv"</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-
-<span class="n">robustness</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">OUTPUT_DIR</span> <span class="o">/</span> <span class="s2">"robustness_results.csv"</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </pre></div>
 </div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=7b387306">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<h1 id="Part-II---Molecular-clustering-and-comparison-with-PCA">Part II - Molecular clustering and comparison with PCA<a class="anchor-link" href="#Part-II---Molecular-clustering-and-comparison-with-PCA">¶</a></h1><p>The structure of the latent representations is examined using K-means, as in Guo et al. [2]. The same clustering method, dimensions, preprocessing and patients are used for comparison with the PCA baseline. Cluster number is not fixed to the number of HRD categories. No HRD or grade label is used for clustering or selecting configurations.</p>
+<div style="display:flex; align-items:center; justify-content:center;
+            gap:10px; text-align:center; font-size:14px;">
+<div style="background:#FACDEA; color:#6B0B49; padding:15px; border-radius:8px;">
+<b>AE / DAE &amp; PCA embeddings</b>
+</div>
+<p>→</p>
+<div style="background:#FACDEA; color:#6B0B49; padding:15px; border-radius:8px;">
+<b>K-means clustering</b>
+</div>
+<p>→</p>
+<div style="background:#FACDEA; color:#6B0B49; padding:15px; border-radius:8px;">
+<b>Cluster evaluation</b>
+</div>
+<p>→</p>
+<div style="background:#DEC3E6; color:#472353; padding:15px; border-radius:8px;">
+<b>Method comparison</b>
+</div>
+<p>→</p>
+<div style="background:#C3E4E6; color:#235053; padding:15px; border-radius:8px;">
+<b>Biological interpretation</b>
+</div>
+</div>
+<div class="highlight"><pre><span></span>NB05: PCA embeddings ──┐
+                       ├─ same K-means protocol → internal metrics / stability
+NB06: AE/DAE embeddings┘                            ↓
+                                         HRD and grade annotations
+                               
+</pre></div>
 </div>
 </div>
 </div>
@@ -8946,7 +9192,8 @@ Perturbed x_val ─► model ──► MSE vs clean x_val ──► right panel
 <h2 id="References">References<a class="anchor-link" href="#References">¶</a></h2><p>[1] Vincent, Pascal, et al. « Extracting and Composing Robust Features with Denoising Autoencoders ». Proceedings of the 25th International Conference on Machine Learning - ICML ’08 [Helsinki, Finland], 2008, p. 1096‑103. DOI.org (Crossref), <a href="https://doi.org/10.1145/1390156.1390294">https://doi.org/10.1145/1390156.1390294</a>.</p>
 <p>[2] Guo, Long-Yi, et al. « Deep Learning-Based Ovarian Cancer Subtypes Identification Using Multi-Omics Data ». BioData Mining, vol. 13, no 1, décembre 2020, p. 10. DOI.org (Crossref), <a href="https://doi.org/10.1186/s13040-020-00222-x">https://doi.org/10.1186/s13040-020-00222-x</a>.</p>
 <p>[3] Way, Gregory P., et al. « Compressing Gene Expression Data Using Multiple Latent Space Dimensionalities Learns Complementary Biological Representations ». Genome Biology, vol. 21, no 1, décembre 2020, p. 109. DOI.org (Crossref), <a href="https://doi.org/10.1186/s13059-020-02021-3">https://doi.org/10.1186/s13059-020-02021-3</a>.</p>
-<p><strong>API documentation:</strong> <a href="https://keras.io/guides/functional_api/">Keras Functional API</a>, <a href="https://keras.io/api/layers/regularization_layers/gaussian_noise/">GaussianNoise</a>, <a href="https://keras.io/api/callbacks/early_stopping/">EarlyStopping</a>, <a href="https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.StandardScaler.html">StandardScaler</a>.</p>
+<p>[4] Keras. <a href="https://keras.io/api/layers/regularization_layers/gaussian_noise/">GaussianNoise</a>, <a href="https://keras.io/guides/functional_api/">Functional API</a>, <a href="https://keras.io/api/callbacks/early_stopping/">EarlyStopping</a>.</p>
+<p>[5] scikit-learn. <a href="https://scikit-learn.org/stable/modules/generated/sklearn.cluster.KMeans.html">KMeans</a>, <a href="https://scikit-learn.org/stable/modules/generated/sklearn.metrics.silhouette_score.html">silhouette score</a>, <a href="https://scikit-learn.org/stable/modules/generated/sklearn.metrics.adjusted_rand_score.html">adjusted Rand index</a>.</p>
 </div>
 </div>
 </div>

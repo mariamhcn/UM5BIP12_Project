@@ -7796,13 +7796,60 @@ a.anchor-link {
 <!-- End of mermaid configuration --></head>
 <body class="jp-Notebook" data-jp-theme-light="true" data-jp-theme-name="JupyterLab Light">
 <main>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=8c7b1fb7">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<style>
+.jp-RenderedHTMLCommon h1 {
+    color: #28594B;
+    border-bottom: 3px solid;
+    border-image: linear-gradient(
+        to right, #28594B, #80BBA7, #E1F5EC
+    ) 1;
+    padding-bottom: 12px;
+}
+
+.jp-RenderedHTMLCommon h2 { color: #3D7867; }
+.jp-RenderedHTMLCommon h3 { color: #427B69; }
+.jp-RenderedHTMLCommon h4 { color: #487E6D; }
+.jp-RenderedHTMLCommon h5 { color: #508170; }
+.jp-RenderedHTMLCommon h6 { color: #548372; }
+
+.jp-InputArea-editor {
+    background: #F2FAF6 !important;
+    border: 1px solid #B5DFCF !important;
+    border-radius: 6px;
+}
+
+.jp-RenderedHTMLCommon blockquote {
+    background: #E1F5EC;
+    border-left: 4px solid #80BBA7;
+    padding: 12px;
+    color: #28594B;
+    border-radius: 0 5px 5px 0;
+}
+
+.jp-RenderedHTMLCommon a {
+    color: #3D7867;
+}
+</style>
+</div>
+</div>
+</div>
+</div>
 <div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=e2b9e77e">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h1 id="01---TCGA-OV-cohort-preparation-and-exploratory-HRD-transcriptomics">01 - TCGA-OV cohort preparation and exploratory HRD transcriptomics<a class="anchor-link" href="#01---TCGA-OV-cohort-preparation-and-exploratory-HRD-transcriptomics">¶</a></h1><h2 id="Main-research-question-:-Can-transcriptomic-profiles-predict-genomic-homologous-recombination-deficiency-(HRD)-in-high-grade-serous-ovarian-cancer-?">Main research question : Can transcriptomic profiles predict genomic homologous recombination deficiency (HRD) in high-grade serous ovarian cancer ?<a class="anchor-link" href="#Main-research-question-:-Can-transcriptomic-profiles-predict-genomic-homologous-recombination-deficiency-(HRD)-in-high-grade-serous-ovarian-cancer-?">¶</a></h2><p>Homologous recombination is a major DNA double-strand break repair mechanism. Its deficiency is associated with genomic alterations that can be quantified using genomic "scar" scores. This project investigates <strong>whether tumor RNA-seq profiles contain information associated with genomic HRD status and whether this information can subsequently be exploited by machine learning models</strong>.</p>
+<h1 id="01---TCGA-OV-cohort-preparation-and-exploratory-HRD-transcriptomics">01 - TCGA-OV cohort preparation and exploratory HRD transcriptomics<a class="anchor-link" href="#01---TCGA-OV-cohort-preparation-and-exploratory-HRD-transcriptomics">¶</a></h1><h2 id="Main-research-question-:-Can-transcriptomic-profiles-predict-genomic-homologous-recombination-deficiency-(HRD)-in-high-grade-serous-ovarian-cancer-?">Main research question : Can transcriptomic profiles predict genomic homologous recombination deficiency (HRD) in high-grade serous ovarian cancer ?<a class="anchor-link" href="#Main-research-question-:-Can-transcriptomic-profiles-predict-genomic-homologous-recombination-deficiency-(HRD)-in-high-grade-serous-ovarian-cancer-?">¶</a></h2><blockquote>
+<p><strong>Author: Mariam H.</strong></p>
+</blockquote>
+<p>Homologous recombination is a major DNA double-strand break repair mechanism. Its deficiency is associated with genomic alterations that can be quantified using genomic "scar" scores. This project investigates <strong>whether tumor RNA-seq profiles contain information associated with genomic HRD status and whether this information can subsequently be exploited by machine learning models</strong>.</p>
 <p>This notebook has two objectives :</p>
 <ul>
 <li><p><strong>Part I - Cohort preparation and quality control :</strong> inspect raw STAR-counts, retain one primary tumor per patient, assign genomic HRD and clinical metadata, annotate genes, and export an aligned dataset for downstream modelling.</p>
