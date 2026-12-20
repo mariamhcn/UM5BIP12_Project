@@ -75,7 +75,7 @@ def draw_study_design(n_total, n_train, n_test, n_folds, path=None):
             ax.text(1.5 + (fold + 0.5) * fold_width, y + 0.25, "validate" if is_val else "fit",
                     ha="center", va="center", fontsize=8, color="white" if is_val else "black")
         if round_ == 0:
-            ax.text(1.5 + train_width + 0.1, y + 0.25, "test set not used\n(notebook 05 only)",
+            ax.text(1.5 + train_width + 0.1, y + 0.25, "test set not used\n(final evaluation only)",
                     va="center", fontsize=8, color=PALETTE["orange"]["dark"])
     ax.text(1.5, caption_y, f"{n_folds}-fold cross-validation on the training set: each patient is used once for "
             f"validation,\nand the score is the mean over the {n_folds} rounds", fontsize=9)

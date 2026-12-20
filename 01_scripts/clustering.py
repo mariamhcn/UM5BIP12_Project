@@ -36,17 +36,6 @@ def build_unsupervised_preprocessing(n_genes=2000):
     return build_preprocessing_pipeline(option="A", n_genes=n_genes)
 
 
-def fit_pca(X, n_components=16, random_state=42):
-    """Fit a PCA on X (patients x genes, already z-scored).
-
-    Returns the fitted PCA and the coordinates of the patients (PC1, PC2, ...).
-    """
-    pca = PCA(n_components=n_components, random_state=random_state)
-    coordinates = pca.fit_transform(X)
-    names = [f"PC{i + 1}" for i in range(n_components)]
-    return pca, pd.DataFrame(coordinates, index=X.index, columns=names)
-
-
 def pca_embedding(X, n_genes=2000, n_components=16, random_state=42):
     """Label-free preprocessing + PCA, fitted on all the patients of X.
 

@@ -7869,7 +7869,7 @@ a.anchor-link {
 <span class="p">)</span>
 
 <span class="c1"># The saga solver of the elastic net warns when it stops at its tolerance (tol=1e-3, see</span>
-<span class="c1"># scripts/models.py): harmless here. Only these convergence warnings are hidden</span>
+<span class="c1"># 01_scripts/models.py): harmless here. Only these convergence warnings are hidden</span>
 <span class="c1"># (ConvergenceWarning is a UserWarning), in this process and in the parallel workers.</span>
 <span class="n">warnings</span><span class="o">.</span><span class="n">filterwarnings</span><span class="p">(</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">category</span><span class="o">=</span><span class="n">ConvergenceWarning</span><span class="p">)</span>
 <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"PYTHONWARNINGS"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"ignore::UserWarning"</span>
@@ -9578,10 +9578,10 @@ Configuration chosen with the 1-SE rule:
 <li>These scores come from the same 5 folds that were used to choose the hyperparameters, so they are slightly optimistic; the 1-SE rule limits this. The unbiased estimate comes from the test set, used once at the end.</li>
 <li>Both models chose the largest number of genes of the grid (5,000). More genes might do slightly better; the grid could be extended (for example 10,000 genes or all the genes that pass the expression filter) at a higher computing cost.</li>
 <li>With 64 or 65 patients per fold, each AUC has an uncertainty of several points. The differences between configurations of the grid below about 0.02 should not be over-interpreted.</li>
-<li>The out-of-fold predictions saved for notebook 06 use hyperparameters chosen on all training patients: they are fine for an exploratory association with platinum response, not for a new performance estimate.</li>
+<li>The out-of-fold predictions (section 6) use hyperparameters chosen on all training patients: they are fine for an exploratory association with platinum response, not for a new performance estimate.</li>
 <li>Gene symbols come from GENCODE v36; genes sharing a symbol were merged in notebook 01. The biological interpretation (including BRCA1 and the other DNA-repair genes kept by the elastic net) is done in a later notebook.</li>
 </ul>
-<h3 id="Next-step">Next step<a class="anchor-link" href="#Next-step">¶</a></h3><p>notebook 04 trains the MLP on the same folds and the same training patients; the three models are then evaluated once on the 81 test patients.</p>
+<h3 id="Next-step">Next step<a class="anchor-link" href="#Next-step">¶</a></h3><p>Notebook 04 trains the MLP on the same folds and the same training patients; the three models are then evaluated once on the 81 test patients.</p>
 </div>
 </div>
 </div>

@@ -2,7 +2,7 @@
 
 **TCGA-OV : Machine learning, deep learning and biological interpretation**
 
-**Project status (2 December 2026) :** Notebooks 01 and 02 completed, notebook 03 in progress; the MLP and clinical association analyses are planned. The results below are exploratory, not estimates of predictive performance.
+**Project status (20 December 2026) :** Notebooks 01, 02, 03 and 05 completed; notebooks 04 (MLP) and 06 (autoencoder) in progress; the final evaluation on the test set and the platinum-response analysis are planned. The results below are exploratory, not estimates of predictive performance.
 
 ## 1. Scientific background and objectives
 
@@ -19,7 +19,7 @@ The project addresses four complementary questions:
 3. Which biological pathways are associated with HRD-related transcriptional changes?
 4. Are independently predicted HRD statuses associated with response to platinum-based chemotherapy (exploratory)?
 
-An optional unsupervised extension will investigate whether an autoencoder can learn a latent representation associated with HRD status. It will be pursued only if it addresses a distinct scientific question.
+An unsupervised side asks whether HRD is a major axis of transcriptomic variation, without using the label: a PCA + k-means baseline (notebook 05) and autoencoders (notebook 06), compared on the same 403 patients, genes and clustering.
 
 The cohort is derived from TCGA-OV and restricted to high-grade serous tumours: grades G2 and G3 of the old three-tier system, which form the high-grade group of the two-tier system (Malpica et al., 2004; Bodurka et al., 2012). This leaves 403 of the 413 patients (group decision, 14 December 2026; filter applied in notebook 02).
 
@@ -53,10 +53,11 @@ The following notebook sequence describes the planned workflow; filenames and in
 | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
 | **01 — Cohort preparation and exploratory HRD transcriptomics** | Data inspection, QC, gene annotation, HRD and clinical metadata assignment, AnnData export, PyDESeq2 and GSEA                 | Completed                         |
 | **02 — Preprocessing and splitting**                            | Stratified data partitioning, CPM/log transformation, training-specific gene filtering and feature selection, scaling         | Completed                         |
-| **03 — Classical models**                                       | Elastic-net logistic regression and an RBF-kernel SVM as conventional nonlinear comparator                                    | In progress                       |
-| **04 — Supervised MLP**                                         | Neural network training, regularization and hyperparameter tuning                                                             | Planned                           |
-| **05 — Evaluation and biological interpretation**               | Held-out model comparison, permutation importance and interpretation of genes and pathways                                    | Planned                           |
-| **06 — Platinum-response association**                          | Assess the association between independently predicted HRD status and an eligible clinical response endpoint                  | Exploratory / feasibility pending |
+| **03 — Supervised baseline**                                    | Elastic-net logistic regression and an RBF-kernel SVM, tuned and compared by cross-validation                                 | Completed                         |
+| **04 — Supervised MLP**                                         | Neural network training, regularization and hyperparameter tuning                                                             | In progress                       |
+| **05 — Unsupervised baseline**                                  | PCA + k-means on the 403 patients, comparison of the clusters with HRD status and grade                                       | Completed                         |
+| **06 — Autoencoder**                                            | Autoencoders and denoising autoencoders, clustering of the latent space, comparison with the PCA baseline                     | In progress                       |
+| *To be defined*                                                 | Final evaluation on the test set, interpretation of genes and pathways, exploratory platinum-response association             | Planned                           |
 
 ### Predictive modelling and validation strategy
 
@@ -139,14 +140,17 @@ The project follows the folder structure recommended by the course.
 ├── 01_scripts/                      # functions imported by the notebooks
 │   ├── preprocessing.py             # loading, log2 CPM, split, folds, preprocessing pipeline
 │   ├── models.py                    # models and tuning (notebook 03)
-│   ├── plots.py                     # figure helpers (significance brackets, study design)
+│   ├── clustering.py                # PCA, k-means and comparison with HRD and grade (notebooks 05, 06)
+│   ├── autoencoder.py               # autoencoder models (notebook 06)
+│   ├── plots.py                     # figure helpers (notebooks 02, 03, 05)
 │   └── utils_figures.py             # shared plotting style and palette
 ├── 02_data/
 │   ├── raw/                         # downloaded source files, never modified
 │   └── processed/                   # generated cohort and analysis files
 ├── 03_notebooks/                    # notebooks 01 to 06, run in numbered order
-├── 04_results/                      # tables (splits/, model results)
-├── 05_figures/                      # figures
+├── 04_results/                      # tables and models, one subfolder per notebook
+│                                    # (splits/, supervised_baseline/, pca_clustering/, autoencoder/)
+├── 05_figures/                      # figures, one subfolder per notebook
 └── 06_report/                       # report and slides
 ```
 
@@ -191,7 +195,7 @@ TensorFlow and Keras (notebooks 04 and 06) are included in `requirements.txt`; a
 3. Open `03_notebooks/01_Cohort_Preparation_and_Exploratory_HRD.ipynb` in VS Code or Jupyter, select the project's Python environment and run the cells in order. The notebooks expect their working directory to be `03_notebooks/`.
 4. Ensure that `04_results/` exists before running GSEA. The notebook creates the processed-data and figure directories.
 5. Reuse the exported `.h5ad` in Notebook 02; do not rerun differential expression to prepare model input features.
-6. Then run `02_Preprocessing_Splitting.ipynb` (about 1 minute), which writes the split and folds to `04_results/splits/`, and `03_Supervised_Baseline.ipynb`.
+6. Then run `02_Preprocessing_Splitting.ipynb` (about 1 minute), which writes the split and folds to `04_results/splits/`, then `03_Supervised_Baseline.ipynb` and `05_Unsupervised_Baseline.ipynb`.
 
 To inspect the exported dataset from the repository root:
 
