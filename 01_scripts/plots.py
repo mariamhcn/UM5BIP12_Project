@@ -29,6 +29,10 @@ def add_significance_bracket(ax, x1, x2, y, p_value):
     ax.text((x1 + x2) / 2, y + height, significance_label(p_value), ha="center", va="bottom")
 
 
+# ---------------------------------------------------------------------------
+# Preprocessing and evaluation design (notebook 02)
+# ---------------------------------------------------------------------------
+
 def plot_density_per_patient(ax, log_expression, colors, bins=np.linspace(0, 16, 81)):
     """One density curve of log2(CPM + 1) per patient (rows of log_expression)."""
     centers = (bins[:-1] + bins[1:]) / 2
@@ -79,3 +83,175 @@ def draw_study_design(n_total, n_train, n_test, n_folds, path=None):
     if path is not None:
         plt.savefig(path, dpi=300)
     plt.show()
+
+
+# ---------------------------------------------------------------------------
+# Unsupervised side: PCA, autoencoder and k-means (notebooks 05 and 06)
+# ---------------------------------------------------------------------------
+
+def plot_embedding(ax, Z, group, colours, x="PC1", y="PC2"):
+    """Scatter plot of two components, one colour per value of group."""
+    for value, colour in colours.items():
+        is_value = group == value
+        ax.scatter(Z.loc[is_value, x], Z.loc[is_value, y], s=12, alpha=0.7, color=colour,
+                   label=f"{value} (n = {is_value.sum()})")
+    ax.set_xlabel(x)
+    ax.set_ylabel(y)
+    ax.legend()
+
+
+def plot_component_by_group(ax, values, group, colours, p_value, random_state=42):
+    """Boxplot + points of one component in each group, with ns / * bracket."""
+    rng = np.random.default_rng(random_state)
+    names = list(colours)
+    for position, name in enumerate(names):
+        v = values[group == name]
+        ax.boxplot([v], positions=[position], widths=0.5, showfliers=False)
+        ax.scatter(position + rng.uniform(-0.15, 0.15, len(v)), v, s=8, alpha=0.5,
+                   color=colours[name])
+    top = values.max()
+    spread = values.max() - values.min()
+    ax.set_ylim(values.min() - 0.05 * spread, top + 0.2 * spread)
+    add_significance_bracket(ax, 0, 1, top + 0.05 * spread, p_value)
+    ax.set_xticks(range(len(names)), [f"{n}\n(n = {(group == n).sum()})" for n in names])
+    ax.set_ylabel(values.name)
+
+
+def plot_cluster_composition(ax, table, colours):
+    """Stacked bars: % of each reference value in each cluster (table from composition_test)."""
+    percent = 100 * table.div(table.sum(axis=1), axis=0)
+    bottom = np.zeros(len(percent))
+    for value in percent.columns:
+        ax.bar(range(len(percent)), percent[value], bottom=bottom, color=colours[value],
+               label=value)
+        bottom += percent[value].to_numpy()
+    sizes = table.sum(axis=1)
+    ax.set_xticks(range(len(percent)),
+                  [f"Cluster {c}\n(n = {n})" for c, n in zip(percent.index, sizes)])
+    ax.set_ylabel("Patients (%)")
+    ax.set_ylim(0, 100)
+    ax.legend(bbox_to_anchor=(1, 1), loc="upper left")
+
+
+
+def plot_scree(ax, variance_percent, marked, colour):
+    """Scree plot: bars = % of variance of each component (left axis),
+    line = cumulative % (right axis), dashed line at 90 %, points at the sizes in marked.
+    The components are shown up to a little beyond the largest size in marked."""
+    cumulative = np.cumsum(variance_percent)
+    n_shown = min(max(marked) + 20, len(variance_percent))
+    positions = np.arange(1, n_shown + 1)
+    ax.bar(positions, variance_percent[:n_shown], color=colour, width=0.8)
+    ax.set_xlabel("Principal component")
+    ax.set_ylabel("Variance explained (%)")
+    ax_cumulative = ax.twinx()
+    ax_cumulative.plot(positions, cumulative[:n_shown], color="black", linewidth=1.5,
+                       label="Cumulative variance")
+    ax_cumulative.axhline(90, color="red", linestyle="--", linewidth=1, label="90 % of the variance")
+    for d in marked:
+        ax_cumulative.plot(d, cumulative[d - 1], marker="o", color="black")
+        ax_cumulative.annotate(f"{d} PC: {cumulative[d - 1]:.0f} %", (d, cumulative[d - 1]),
+                               textcoords="offset points", xytext=(6, -14), fontsize=9)
+    ax_cumulative.set_ylim(0, 100)
+    ax_cumulative.set_ylabel("Cumulative variance explained (%)")
+    ax_cumulative.legend(loc="center right")
+
+
+def plot_silhouette(ax, table, colour):
+    """Silhouette vs k (table from choose_k), best k circled, 0.25 threshold
+    of Kaufman & Rousseeuw (1990)."""
+    k_best = table.loc[table["silhouette"].idxmax(), "k"]
+    ax.plot(table["k"], table["silhouette"], marker="o", color=colour)
+    ax.scatter(k_best, table["silhouette"].max(), s=120, facecolors="none", edgecolors="black",
+               zorder=3)
+    ax.axhline(0.25, color="grey", linestyle="--", linewidth=1,
+               label="0.25: no substantial structure\n(Kaufman & Rousseeuw 1990)")
+    ax.set_ylim(0, 0.45)
+    ax.set_ylabel("Silhouette score")
+    return k_best
+
+
+def plot_inertia(ax, table, colour):
+    """Inertia vs k (table from choose_k): the elbow method."""
+    ax.plot(table["k"], table["inertia"], marker="o", color=colour)
+    ax.set_xticks(table["k"])
+    ax.set_xlabel("Number of clusters (k)")
+    ax.set_ylabel("Inertia (elbow)")
+
+
+def plot_ari(ax, scores, dims, colours, width=0.35):
+    """Bars: ARI between the clusters and each reference, for each embedding size,
+    with ns / * from the permutation test above each bar (scores of k = 2 only)."""
+    for j, reference in enumerate(colours):
+        rows = scores[scores["reference"] == reference]
+        positions = np.arange(len(dims)) + (j - 0.5) * width
+        ax.bar(positions, rows["ARI"], width=width, color=colours[reference], label=reference)
+        for x, ari, p in zip(positions, rows["ARI"], rows["permutation_p"]):
+            ax.text(x, max(ari, 0) + 0.003, significance_label(p), ha="center", va="bottom",
+                    fontsize=9)
+    ax.axhline(0, color="grey", linestyle="--", linewidth=1)
+    ax.set_xticks(range(len(dims)), [f"{d} components" for d in dims])
+    ax.set_ylabel("ARI")
+    ax.legend()
+
+
+# ---------------------------------------------------------------------------
+# Supervised side: elastic net and SVM baselines (notebook 03)
+# ---------------------------------------------------------------------------
+
+def plot_auc_vs_genes(ax, per_k, option_names, option_colours, gene_grid, title):
+    """Best cross-validated AUC (mean +/- SD) for each pre-filtering option and number of genes."""
+    for option in option_colours:
+        rows = per_k[per_k["option"] == option]
+        ax.errorbar(rows["n_genes"], rows["auc_mean"], yerr=rows["auc_sd"], marker="o", capsize=3,
+                    color=option_colours[option], label=option_names[option])
+    ax.set_xscale("log")
+    ax.set_xticks(gene_grid, [f"{k:,}" for k in gene_grid])
+    ax.xaxis.set_minor_locator(plt.NullLocator())
+    ax.set_xlabel("Number of genes kept by the pre-filtering")
+    ax.set_ylabel("Cross-validated ROC-AUC (mean ± SD)")
+    ax.set_title(title)
+    ax.legend(frameon=False)
+
+
+def plot_top_coefficients(ax, coefs, n_top=20):
+    """Largest elastic net coefficients, with the % of folds where each gene is kept."""
+    top = coefs.head(n_top).iloc[::-1]
+    colours = np.where(top["coefficient"] > 0, COLOR_POS, COLOR_NEG)
+    ax.barh(top["gene"], top["coefficient"], color=colours)
+    for i in range(len(top)):
+        coefficient = top["coefficient"].iloc[i]
+        frequency = top["selection_frequency"].iloc[i]
+        ax.text(max(coefficient, 0), i, f"  {frequency:.0%}", va="center", ha="left",
+                fontsize=7, color="grey")
+    ax.axvline(0, color="black", linewidth=0.8)
+    ax.set_xlabel("Coefficient (log-odds per SD of expression)")
+    ax.set_title(f"Elastic net: {n_top} largest coefficients\n"
+                 "(purple: towards HRD-positive; grey: % of folds where kept)")
+
+
+def plot_paired_auc(ax, auc, model_colours):
+    """AUC of the two models in each validation fold, joined by a line (paired comparison)."""
+    models = list(model_colours)
+    for fold in auc.index:
+        ax.plot([0, 1], auc.loc[fold, models], color="grey", alpha=0.6, marker="o")
+    ax.scatter([0, 1], auc[models].mean(), color=list(model_colours.values()), s=80, zorder=3)
+    ax.set_xticks([0, 1], models)
+    ax.set_xlim(-0.4, 1.4)
+    ax.set_ylabel("ROC-AUC in the validation fold")
+    ax.set_title("Same folds, paired")
+
+
+def plot_metric_bars(ax, summary, metrics, model_colours, width=0.38):
+    """Mean +/- SD of each metric for each model (summary: model, metric, mean, std)."""
+    positions = np.arange(len(metrics))
+    for i, model in enumerate(model_colours):
+        rows = summary[summary["model"] == model].set_index("metric").loc[metrics]
+        ax.bar(positions + (i - 0.5) * width, rows["mean"], width, yerr=rows["std"],
+               capsize=3, color=model_colours[model], label=model)
+    ax.axhline(0.5, color="black", linestyle=":", linewidth=1)
+    ax.set_xticks(positions, metrics)
+    ax.set_ylim(0.4, 1)
+    ax.set_ylabel("Mean ± SD over the 5 folds")
+    ax.set_title("All metrics")
+    ax.legend(frameon=False, loc="upper right")

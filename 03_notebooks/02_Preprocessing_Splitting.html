@@ -7900,7 +7900,7 @@ a.anchor-link {
 <span class="n">COHORT_FILE</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s2">".."</span><span class="p">,</span> <span class="s2">"02_data"</span><span class="p">,</span> <span class="s2">"processed"</span><span class="p">,</span> <span class="s2">"tcga_ov_hrd.h5ad"</span><span class="p">)</span>   <span class="c1"># output of notebook 01</span>
 <span class="n">RESULTS_DIR</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s2">".."</span><span class="p">,</span> <span class="s2">"04_results"</span><span class="p">)</span>
 <span class="n">SPLITS_DIR</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">RESULTS_DIR</span><span class="p">,</span> <span class="s2">"splits"</span><span class="p">)</span>
-<span class="n">FIGURES_DIR</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s2">".."</span><span class="p">,</span> <span class="s2">"05_figures"</span><span class="p">)</span>
+<span class="n">FIGURES_DIR</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s2">".."</span><span class="p">,</span> <span class="s2">"05_figures"</span><span class="p">,</span> <span class="s2">"preprocessing"</span><span class="p">)</span>   <span class="c1"># figures of this notebook</span>
 <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">SPLITS_DIR</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">FIGURES_DIR</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
@@ -10131,7 +10131,7 @@ Pipeline(steps=[('expression_filter', ExpressionFilter()),
 <td>Notebooks 03, 04</td>
 </tr>
 <tr>
-<td><code>05_figures/fig_*.png</code></td>
+<td><code>05_figures/preprocessing/fig_*.png</code></td>
 <td>Figures 1.3, 3.1, 3.2, 4.1, 5.1 and 5.2</td>
 <td>Report and slides</td>
 </tr>
