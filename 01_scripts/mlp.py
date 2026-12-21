@@ -285,3 +285,31 @@ def plot_errors(error_rates, directory):
     ax.legend(frameon=False)
     save_figure(fig, "NB04_F07_errors", directory, width=8, height=4)
     plt.show()
+
+
+def plot_gene_comparison(comparison_auc, directory):
+    """F08 - Repeated CV performance across input sizes."""
+
+    fig, ax = plt.subplots(figsize=(8, 4))
+
+    colours = [MODEL_COLOURS["Elastic net"],
+               MODEL_COLOURS["SVM (RBF)"],
+               PALETTE["green"]["dark"],
+               PALETTE["teal"]["dark"],
+               PALETTE["purple"]["dark"]]
+
+    bp = ax.boxplot(comparison_auc, 
+                    tick_labels=comparison_auc.columns,
+                    patch_artist=True,
+                    medianprops={"color": "black"})
+
+    for box, colour in zip(bp["boxes"], colours):
+        box.set_facecolor(colour)
+        box.set_alpha(.4)
+
+    ax.set_ylabel("ROC-AUC")
+    ax.set_title("Repeated cross-validation across input sizes")
+    ax.grid(axis="y", alpha=.2)
+
+    save_figure(fig, "NB04_F08_gene_comparison", directory, width=8, height=4)
+    plt.show()

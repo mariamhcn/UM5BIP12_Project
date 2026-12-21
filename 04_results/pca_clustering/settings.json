@@ -1,0 +1,26 @@
+{
+  "grades_kept": [
+    "G2",
+    "G3"
+  ],
+  "n_patients": 403,
+  "n_genes": 2000,
+  "preprocessing_option": "A",
+  "latent_dims": [
+    2,
+    8,
+    16
+  ],
+  "k_values": [
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "kmeans_seed": 28,
+  "scale_latent": true,
+  "n_permutations": 1000,
+  "random_state": 42,
+  "cohort_file": "../02_data/processed/tcga_ov_hrd.h5ad"
+}
