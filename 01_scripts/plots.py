@@ -230,16 +230,19 @@ def plot_top_coefficients(ax, coefs, n_top=20):
                  "(purple: towards HRD-positive; grey: % of folds where kept)")
 
 
-def plot_paired_auc(ax, auc, model_colours):
-    """AUC of the two models in each validation fold, joined by a line (paired comparison)."""
-    models = list(model_colours)
-    for fold in auc.index:
-        ax.plot([0, 1], auc.loc[fold, models], color="grey", alpha=0.6, marker="o")
-    ax.scatter([0, 1], auc[models].mean(), color=list(model_colours.values()), s=80, zorder=3)
-    ax.set_xticks([0, 1], models)
-    ax.set_xlim(-0.4, 1.4)
+def plot_auc_boxplot(ax, auc, model_colours, p_value, random_state=42):
+    """Box plot of the AUC of each model, one point per evaluation, with the test result."""
+    rng = np.random.default_rng(random_state)
+    for x, (model, colour) in enumerate(model_colours.items()):
+        ax.boxplot(auc[model], positions=[x], widths=0.5, showfliers=False,
+                   medianprops={"color": "black"}, boxprops={"color": colour},
+                   whiskerprops={"color": colour}, capprops={"color": colour})
+        ax.scatter(x + rng.uniform(-0.12, 0.12, len(auc)), auc[model], color=colour, alpha=0.6, s=18)
+    add_significance_bracket(ax, 0, 1, auc.max().max() + 0.01, p_value)
+    ax.set_xticks(range(len(model_colours)), list(model_colours))
+    ax.set_xlim(-0.5, len(model_colours) - 0.5)
     ax.set_ylabel("ROC-AUC in the validation fold")
-    ax.set_title("Same folds, paired")
+    ax.set_title("A. ROC-AUC")
 
 
 def plot_metric_bars(ax, summary, metrics, model_colours, width=0.38):
@@ -250,8 +253,8 @@ def plot_metric_bars(ax, summary, metrics, model_colours, width=0.38):
         ax.bar(positions + (i - 0.5) * width, rows["mean"], width, yerr=rows["std"],
                capsize=3, color=model_colours[model], label=model)
     ax.axhline(0.5, color="black", linestyle=":", linewidth=1)
-    ax.set_xticks(positions, metrics)
-    ax.set_ylim(0.4, 1)
-    ax.set_ylabel("Mean ± SD over the 5 folds")
-    ax.set_title("All metrics")
-    ax.legend(frameon=False, loc="upper right")
+    ax.set_xticks(positions, [metric.replace(" ", "\n") for metric in metrics])
+    ax.set_ylim(0.4, 1.05)
+    ax.set_ylabel("Mean ± SD")
+    ax.set_title("B. All metrics")
+    ax.legend(frameon=False, loc="upper right", ncol=2)

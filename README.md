@@ -53,7 +53,7 @@ The following notebook sequence describes the planned workflow; filenames and in
 | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
 | **01 — Cohort preparation and exploratory HRD transcriptomics** | Data inspection, QC, gene annotation, HRD and clinical metadata assignment, AnnData export, PyDESeq2 and GSEA                 | Completed                         |
 | **02 — Preprocessing and splitting**                            | Stratified data partitioning, CPM/log transformation, training-specific gene filtering and feature selection, scaling         | Completed                         |
-| **03 — Supervised baseline**                                    | Elastic-net logistic regression and an RBF-kernel SVM, tuned and compared by cross-validation                                 | Completed                         |
+| **03 — Supervised baselines**                                   | Elastic-net logistic regression and an RBF-kernel SVM, tuned and compared by cross-validation                                 | Completed                         |
 | **04 — Supervised MLP**                                         | Neural network training, regularization and hyperparameter tuning                                                             | In progress                       |
 | **05 — Unsupervised baseline**                                  | PCA + k-means on the 403 patients, comparison of the clusters with HRD status and grade                                       | Completed                         |
 | **06 — Autoencoder**                                            | Autoencoders and denoising autoencoders, clustering of the latent space, comparison with the PCA baseline                     | In progress                       |
@@ -149,7 +149,7 @@ The project follows the folder structure recommended by the course.
 │   └── processed/                   # generated cohort and analysis files
 ├── 03_notebooks/                    # notebooks 01 to 06, run in numbered order
 ├── 04_results/                      # tables and models, one subfolder per notebook
-│                                    # (splits/, supervised_baseline/, pca_clustering/, autoencoder/)
+│                                    # (splits/, supervised_baselines/, pca_clustering/, autoencoder/)
 ├── 05_figures/                      # figures, one subfolder per notebook
 └── 06_report/                       # report and slides
 ```
@@ -195,7 +195,7 @@ TensorFlow and Keras (notebooks 04 and 06) are included in `requirements.txt`; a
 3. Open `03_notebooks/01_Cohort_Preparation_and_Exploratory_HRD.ipynb` in VS Code or Jupyter, select the project's Python environment and run the cells in order. The notebooks expect their working directory to be `03_notebooks/`.
 4. Ensure that `04_results/` exists before running GSEA. The notebook creates the processed-data and figure directories.
 5. Reuse the exported `.h5ad` in Notebook 02; do not rerun differential expression to prepare model input features.
-6. Then run `02_Preprocessing_Splitting.ipynb` (about 1 minute), which writes the split and folds to `04_results/splits/`, then `03_Supervised_Baseline.ipynb` and `05_Unsupervised_Baseline.ipynb`.
+6. Then run `02_Preprocessing_Splitting.ipynb` (about 1 minute), which writes the split and folds to `04_results/splits/`, then `03_Supervised_Baselines.ipynb` and `05_Unsupervised_Baseline.ipynb`.
 
 To inspect the exported dataset from the repository root:
 
