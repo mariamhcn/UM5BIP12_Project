@@ -1,4 +1,6 @@
 """Supervised MLP: training, early stopping and cross-validation."""
+import json
+import joblib
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -6,7 +8,9 @@ import keras
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import roc_auc_score, average_precision_score, balanced_accuracy_score, f1_score
 from preprocessing import build_preprocessing_pipeline
-
+import anndata as ad
+from models import corrected_paired_ttest
+from statsmodels.stats.multitest import multipletests
 
 def build_mlp(n_features, hidden_units, dropout, l2, learning_rate, seed=28):
     """Build and compile a binary MLP with specified architecture and regularization"""
@@ -86,9 +90,119 @@ def cross_validate_mlp(X, y, cv, config, seed=28):
         histories.append(history.assign(trial=config["trial"], fold=fold, best_epoch=epoch))
     return pd.DataFrame(scores), pd.concat(predictions, ignore_index=True), pd.concat(histories, ignore_index=True)
 
+def nested_samples(indices, y, sizes, seed):
+    """Draw nested stratified subsets from the training fold"""
+    pool = np.array(indices)
+    samples = {}
+
+    for n in sorted(sizes, reverse=True):
+        if n < len(pool):
+            pool, _ = train_test_split(pool, train_size=n, random_state=seed,
+                                       stratify=y.iloc[pool])
+        samples[n] = np.sort(pool)
+
+    return samples
+
+def learning_curve(X, y, fold, config, sizes, seeds, epochs, path):
+    """Vary either the training seed or the sampled patients"""
+    fit_idx, val_idx = fold
+    X_val, y_val = X.iloc[val_idx], y.iloc[val_idx]
+    if min(sizes) <= 0 or max(sizes) > len(fit_idx):
+        raise ValueError("Check sample sizes against the training fold.")
+
+    # Resume completed fits from the same experiment
+    rows = pd.read_csv(path).to_dict("records") if path.exists() else []
+    done = {(r["sample_seed"], r["model_seed"], r["n"]) for r in rows}
+
+    fixed = seeds[0]
+    pairs = [(fixed, s) for s in seeds] + [(s, fixed) for s in seeds[1:]]
+
+    for sample_seed, model_seed in pairs:
+        samples = nested_samples(fit_idx, y, sizes, sample_seed)
+
+        for n, idx in samples.items():
+            if (sample_seed, model_seed, n) in done:
+                continue
+
+            X_sub, y_sub = X.iloc[idx], y.iloc[idx]
+            prep, model = fit_final(X_sub, y_sub, config, epochs, model_seed)
+
+            train = prep.transform(X_sub).astype("float32")
+            val = prep.transform(X_val).astype("float32")
+            train_p = model(train, training=False).numpy().ravel()
+            val_p = model(val, training=False).numpy().ravel()
+
+            rows.append(dict(n=n, sample_seed=sample_seed, model_seed=model_seed,
+                             Training=roc_auc_score(y_sub, train_p),
+                             Validation=roc_auc_score(y_val, val_p)))
+            pd.DataFrame(rows).to_csv(path, index=False)
+
+    return pd.DataFrame(rows)
+
+def compare_auc(table, n_fit, n_val, models=("MLP",),
+                references=("Elastic net", "SVM (RBF)")):
+    """Apply one Holm correction to all comparisons in this call"""
+    rows = []
+    for model in models:
+        for reference in references:
+            delta = table[model] - table[reference]
+            result = corrected_paired_ttest(delta, n_fit, n_val)
+            result["comparison"] = f"{model} - {reference}"
+            result["MLP wins"] = (delta > 0).sum()
+            rows.append(result)
+
+    tests = pd.DataFrame(rows)
+    tests["p_holm"] = multipletests(tests["p_value"], method="holm")[1]
+    return tests
+
+def classification_errors(oof, baseline_oof, cohort_file):
+    """Match one out-of-fold prediction per patient and model"""
+    audit = oof.merge(baseline_oof, on=["patient_id", "HRD_status"],
+                      validate="one_to_one")
+    assert len(audit) == len(oof) == len(baseline_oof)
+    assert audit.patient_id.is_unique
+
+    cohort = ad.read_h5ad(cohort_file, backed="r")
+    audit["HRD_score"] = cohort.obs.loc[audit.patient_id, "HRD_score"].to_numpy()
+    cohort.file.close()
+
+    cols = ["elasticnet_proba", "svm_score", "mlp_proba", "HRD_score", "HRD_status"]
+    assert audit[cols].notna().all().all()
+
+    errors = pd.DataFrame(index=audit.index)
+    errors["Elastic net"] = (audit.elasticnet_proba >= 0.5) != audit.HRD_status
+    errors["SVM (RBF)"] = (audit.svm_score >= 0) != audit.HRD_status
+    errors["MLP"] = (audit.mlp_proba >= 0.5) != audit.HRD_status
+
+    sets = [set(audit.loc[errors[name], "patient_id"]) for name in errors]
+    audit["n_errors"] = errors.sum(axis=1)
+    audit["distance"] = (audit.HRD_score - 42).abs()
+
+    common = audit.loc[audit.n_errors == 3].sort_values("distance").copy()
+    common["direction"] = np.where(common.HRD_status == 1, "False negative", "False positive")
+    return audit, sets, common
 
 
-"""Figures for NB04. Training and statistical tests remain in the notebook."""
+def save_final_mlp(X, y, config, epochs, seed, directory):
+    """Refit on the development cohort and export the NB07 files"""
+    models = directory / "models"
+    models.mkdir(parents=True, exist_ok=True)
+    prep, model = fit_final(X, y, config, epochs, seed)
+    model.save(models / "mlp_model.keras")
+    joblib.dump(prep, models / "mlp_preprocessing.joblib")
+
+    genes = pd.DataFrame({"gene": prep.get_feature_names_out()})
+    genes.to_csv(directory / "mlp_selected_genes.csv", index=False)
+
+    settings = dict(config, epochs=epochs, seed=seed, batch_size=32,
+                    max_epochs=150, patience=15, inner_validation_fraction=0.2,
+                    option="B", min_cpm=1.0, min_prop=0.2, threshold=0.5,
+                    repeated_cv_seed=43, selection="one-SE", selection_metric="ROC-AUC")
+    (directory / "mlp_best_config.json").write_text(json.dumps(settings, indent=2))
+
+
+
+"""Figures for NB04, training and statistical tests remain in the notebook."""
 
 from utils_figures import PALETTE, MODEL_COLOURS, save_figure
 
@@ -206,110 +320,232 @@ def plot_gene_count(gene_auc, directory):
     save_figure(fig, "NB04_F04b_genes", directory, width=6, height=3.5)
     plt.show()
 
+def plot_gene_comparison(auc, gene_tests, input_tests, directory):
+    """Display ROC-AUC distributions and corrected paired differences."""
+    fig, (left, right) = plt.subplots(1, 2, figsize=(14, 5))
 
-def plot_sample_size(curves, directory):
-    """F04c - Compare training and validation AUC by sample size."""
-    fig, ax = plt.subplots(figsize=(6, 3.5))
-
-    for label, colour in [("Training", "purple"), ("Validation", "orange")]:
-        ax.errorbar(curves.index, curves[label]["mean"], yerr=curves[label]["std"],
-                    fmt="o-", capsize=4, color=PALETTE[colour]["dark"], label=label)
-
-    ax.set_xticks(curves.index)
-    ax.set(xlabel="Number of training patients", ylabel="ROC-AUC",
-           title="Learning curves by training size (mean ± SD)")
-    ax.legend()
-    save_figure(fig, "NB04_F04c_sample_size", directory, width=6, height=3.5)
-    plt.show()
-
-
-def plot_paired_auc(auc, directory):
-    """F05 - Connect scores from the same validation fold."""
-    names = ["Elastic net", "SVM (RBF)", "MLP"]
-    fig, (left, right) = plt.subplots(1, 2, figsize=(11, 5))
-
-    # Each line connects the same validation fold across models
-    left.plot(names, auc.T, "o-", color="grey", alpha=.32, markersize=4, linewidth=.9)
-
-    left.plot(names, auc.mean(), "o-", color=PALETTE["purple"]["dark"],
-                 linewidth=2.5, label="Mean")
-    left.set(title="Matched validation folds", ylabel="ROC-AUC")
-    left.legend(frameon=False)
-
-    # Positive differences favour the MLP
-    evaluation = np.arange(1, len(auc) + 1)
-    right.axhline(0, color="grey", linestyle="--", linewidth=1)
-    for name in names[:2]:
-        difference = auc["MLP"] - auc[name]
-        right.scatter(evaluation, difference, color=MODEL_COLOURS[name],
-                        label=f"MLP − {name} ({difference.mean():+.3f})")
-
-    right.set(title="Paired differences", xlabel="Evaluation", ylabel="Δ ROC-AUC")
-    right.set_xticks([1, 5, 10, 15, 20, 25])
-    right.legend(frameon=False, loc="upper center", bbox_to_anchor=(.5, -.16), fontsize=9)
-    save_figure(fig, "NB04_F05_baseline_comparison", directory, width=11, height=5)
-    plt.show()
-
-
-def plot_differences(tests, margin_auc, directory):
-    """F06 - Show corrected intervals and the exploratory equivalence margin."""
-    fig, ax = plt.subplots(figsize=(9, 3.6))
-    ax.axvspan(-margin_auc, margin_auc, color="#F4D6E6", alpha=.8,
-               label=f"Exploratory margin ±{margin_auc:.2f}")
-    ax.axvline(0, color="grey", linestyle="--", linewidth=1)
-
-    ax.errorbar(tests["mean_diff"], tests["comparison"],
-                xerr=tests["ci_high"] - tests["mean_diff"], fmt="o", capsize=5,
-                color=PALETTE["purple"]["dark"], label="Mean difference and 95% CI")
-
-    limit = max(margin_auc, tests[["ci_low", "ci_high"]].abs().max().max())
-    ax.set_xlim(-1.12 * limit, 1.12 * limit)
-    ax.set_ylim(-.6, 1.6)
-    ax.invert_yaxis()
-    labels = [f"{name}\nHolm p = {p:.4f}" for name, p in zip(tests.comparison, tests.p_holm)]
-    ax.set_yticks([0, 1], labels)
-    ax.set_title("MLP versus baseline models")
-    ax.set_xlabel("← Favours baseline                  Δ ROC-AUC                  Favours MLP →")
-    ax.legend(loc="upper center", bbox_to_anchor=(.5, -.22), ncol=2, frameon=False, fontsize=9)
-    save_figure(fig, "NB04_F06_statistical_comparison", directory, width=9, height=3.6)
-    plt.show()
-
-
-def plot_errors(error_rates, directory):
-    """F07 - Compare error rates by distance from the genomic cutoff."""
-    names = ["Elastic net", "SVM (RBF)", "MLP"]
-    fig, ax = plt.subplots(figsize=(8, 4))
-    error_rates[names].plot.bar(ax=ax, color=[MODEL_COLOURS[name] for name in names], rot=0)
-    ax.set(xlabel="Absolute distance from the HRD cutoff", ylabel="Misclassified patients (%)",
-           title="Out-of-fold classification errors by genomic score")
-    ax.legend(frameon=False)
-    save_figure(fig, "NB04_F07_errors", directory, width=8, height=4)
-    plt.show()
-
-
-def plot_gene_comparison(comparison_auc, directory):
-    """F08 - Repeated CV performance across input sizes."""
-
-    fig, ax = plt.subplots(figsize=(8, 4))
-
-    colours = [MODEL_COLOURS["Elastic net"],
-               MODEL_COLOURS["SVM (RBF)"],
-               PALETTE["green"]["dark"],
-               PALETTE["teal"]["dark"],
+    colours = [MODEL_COLOURS["Elastic net"], MODEL_COLOURS["SVM (RBF)"],
+               PALETTE["green"]["dark"], PALETTE["teal"]["dark"],
                PALETTE["purple"]["dark"]]
-
-    bp = ax.boxplot(comparison_auc, 
-                    tick_labels=comparison_auc.columns,
-                    patch_artist=True,
-                    medianprops={"color": "black"})
-
-    for box, colour in zip(bp["boxes"], colours):
+    boxes = left.boxplot(auc.to_numpy(), patch_artist=True,
+                         medianprops={"color": "black"})
+    for box, colour in zip(boxes["boxes"], colours):
         box.set_facecolor(colour)
-        box.set_alpha(.4)
+        box.set_alpha(0.45)
 
-    ax.set_ylabel("ROC-AUC")
-    ax.set_title("Repeated cross-validation across input sizes")
-    ax.grid(axis="y", alpha=.2)
+    left.set_xticks(range(1, 6), auc.columns, rotation=20)
+    left.set(title="A. Repeated cross-validation", ylabel="ROC-AUC")
 
-    save_figure(fig, "NB04_F08_gene_comparison", directory, width=8, height=4)
+    tests = pd.concat([gene_tests, input_tests], ignore_index=True)
+    positions = [6, 5, 4, 3, 1, 0]
+    right.axvline(0, color="grey", linestyle="--")
+    right.axhline(2, color="0.85")
+
+    for y, row in zip(positions, tests.itertuples()):
+        colour = "#79528E" if y > 2 else "#147B77"
+        right.hlines(y, row.ci_low, row.ci_high, color=colour, linewidth=2)
+        right.plot(row.mean_diff, y, "o", color=colour)
+        right.text(1.03, y, f"{row.p_holm:.4f}",
+                   transform=right.get_yaxis_transform(), va="center")
+
+    right.text(1.03, 1.02, "Holm p", transform=right.transAxes)
+    right.set_yticks(positions, tests.comparison, fontsize=9)
+    right.set(title="B. Paired differences", ylim=(-0.6, 6.6),
+              xlabel="Mean ΔROC-AUC and individual 95% CI")
+    fig.suptitle("Holm adjustment was applied separately to the four baseline "
+             "comparisons and the two comparisons with MLP 500.", ha="center", fontsize=9)
+
+    save_figure(fig, "NB04_F08_gene_comparison", directory, width=14, height=5)
     plt.show()
+
+def plot_design(design, directory):
+    fig, ax = plt.subplots(figsize=(11, 4))
+    ax.axis("off")
+    ax.set(xlim=(-0.5, 6), ylim=(-0.6, 4.7))
+
+    for y, units in enumerate([(16,), (32,), (32, 16), (64, 32), (128, 32)]):
+        trials = design.loc[design.hidden_units.apply(tuple).apply(
+            lambda h: h == units), "trial"]
+        label = ", ".join(trials)
+        if units == (32, 16):
+            label = "M01, M06–M12, M15, M16"
+        ax.text(-0.4, y, label, va="center", fontsize=9)
+        layers = ["500 genes"] + [str(n) for n in units] + ["1 sigmoid"]
+        for j, layer in enumerate(layers):
+            x = 2 + 1.1 * j
+            if j:
+                ax.annotate("", (x - .35, y), (x - .75, y),
+                            arrowprops=dict(arrowstyle="->", color="#79528E"))
+            ax.text(x, y, layer, ha="center", va="center",
+                    bbox=dict(boxstyle="round,pad=.4", fc="#E9E3EF", ec="none"))
+
+    ax.set_title("MLP architectures • hidden layers use ReLU")
+    save_figure(fig, "NB04_design", directory, width=11, height=4)
+    plt.show()
+
+
+def plot_sample_size(learning, directory):
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4), sharey=True)
+    panels = [(learning.sample_seed == 10, "Fixed patients • varying training runs"),
+              (learning.model_seed == 10, "Fixed training seed • varying patients")]
+
+    for ax, (mask, title) in zip(axes, panels):
+        data = learning.loc[mask].groupby("n")
+        for metric, colour in zip(["Training", "Validation"], ["#79528E", "#B85C8E"]):
+            mean = data[metric].mean()
+            sd = data[metric].std()
+            ax.plot(mean.index, mean, marker=".", color=colour, label=metric)
+            ax.fill_between(mean.index, mean - sd, mean + sd, color=colour, alpha=.15)
+        ax.set(title=title, xlabel="Training patients", xticks=sorted(learning.n.unique())[::2])
+        ax.tick_params(axis="x", labelsize=8, rotation=45)
+        ax.legend()
+
+    axes[0].set_ylabel("ROC-AUC")
+    save_figure(fig, "m14_learning_curves", directory, width=12, height=4)
+    plt.show()
+
+
+def plot_paired_auc(paired_auc, directory):
+    names = ["Elastic net", "SVM (RBF)", "MLP"]
+    paired = paired_auc[names]
+    delta = paired[["Elastic net", "SVM (RBF)"]].rsub(paired.MLP, axis=0)
+
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+    axes[0].plot(range(3), paired.to_numpy().T, "o-", color="0.7",
+                 alpha=.45, ms=3, lw=.8)
+    axes[0].plot(range(3), paired.mean(), "o-", color="#79528E", label="Mean")
+    axes[0].set_xticks(range(3), names)
+    axes[0].set(title="Matched validation folds", ylabel="ROC-AUC")
+    axes[0].legend()
+
+    axes[1].boxplot(delta.to_numpy(), patch_artist=True,
+                    boxprops=dict(facecolor="#DDD0E8"),
+                    medianprops=dict(color="#45275F"))
+    axes[1].axhline(0, color="grey", ls="--")
+    axes[1].set_xticks([1, 2], ["MLP − Elastic net", "MLP − SVM"])
+    axes[1].set(title="Paired differences", ylabel="ΔROC-AUC")
+    save_figure(fig, "NB04_F05_baseline_comparison", directory, width=11, height=4)
+    plt.show()
+
+
+def plot_differences(tests, directory):
+    fig, ax = plt.subplots(figsize=(8, 2.6))
+    x = tests["mean_diff"]
+    ax.errorbar(x, [1, 0], xerr=[x - tests.ci_low, tests.ci_high - x],
+                fmt="o", capsize=4, color="#79528E")
+    ax.axvline(0, ls="--", color="grey")
+    labels = [f"{r.comparison}  (Holm p = {r.p_holm:.4f})"
+              for r in tests.itertuples()]
+    ax.set_yticks([1, 0], labels)
+    ax.set(xlabel="Mean ΔROC-AUC and 95% CI", ylim=(-.6, 1.6))
+    save_figure(fig, "NB04_F06_statistical_comparison", directory, width=9, height=3)
+    plt.show()
+
+
+def plot_venn(sets, models, directory):
+    """Show exclusive counts using a fixed, non-proportional layout"""
+    a, b, c = sets
+    regions = [
+        (-1.22, 0.62, a - b - c), (1.22, 0.62, b - a - c),
+        (0, -1.35, c - a - b), (0, 0.90, (a & b) - c),
+        (-0.75, -0.51, (a & c) - b), (0.75, -0.51, (b & c) - a),
+        (0, 0.02, a & b & c)
+    ]
+    fig, ax = plt.subplots(figsize=(8, 6))
+    centres = [(-0.74, 0.47), (0.74, 0.47), (0, -0.74)]
+    labels = [(-1.36, 1.94), (1.36, 1.94), (0, -2.22)]
+    colours = ["#775597", "#C05780", "#158478"]
+
+    for i, centre in enumerate(centres):
+        ax.add_patch(plt.Circle(centre, 1.2, color=colours[i], alpha=0.20))
+        ax.add_patch(plt.Circle(centre, 1.2, fill=False, color=colours[i], lw=1.6))
+        ax.text(*labels[i], f"{models[i]}  (n = {len(sets[i])})",
+                ha="center", va="center", color=colours[i], weight="bold", fontsize=13)
+
+    for x, y, patients in regions:
+        ax.text(x, y, str(len(patients)), ha="center", va="center",
+                fontsize=16, weight="bold", color="#302B38")
+
+    ax.set(xlim=(-2.7, 2.7), ylim=(-2.45, 2.20), aspect="equal")
+    ax.axis("off")
+    ax.set_title(f"Patients misclassified by at least one model (n = {len(a | b | c)})", pad=12)
+    save_figure(fig, "NB04_error_venn", directory, width=8, height=6)
+    plt.show()
+
+
+def plot_distance(audit, sets, directory):
+    """Separate the eight error patterns and stack patients at equal distances"""
+    names = ["Elastic net", "RBF-SVM", "MLP"]
+    patterns = [(), (0,), (1,), (2,), (0, 1), (0, 2), (1, 2), (0, 1, 2)]
+    errors = pd.DataFrame({i: audit.patient_id.isin(ids) for i, ids in enumerate(sets)})
+    fig, ax = plt.subplots(figsize=(12, 7))
+    labels = []
+
+    for y, pattern in enumerate(patterns):
+        mask = audit.n_errors == len(pattern)
+        for i in pattern:
+            mask = mask & errors[i]
+
+        group = audit.loc[mask].sort_values("HRD_status")
+        label = " + ".join(names[i] for i in pattern) or "All correct"
+        labels.append(f"{len(pattern)}    {label}   ({len(group)})")
+
+        counts = group.groupby("distance")
+        rank = counts.cumcount()
+        size = counts.distance.transform("size")
+        offset = (rank - (size - 1) / 2) * np.minimum(0.13, 0.84 / size)
+        colours = group.HRD_status.map({0: "#704893", 1: "#087E78"})
+        ax.scatter(group.distance, y + offset, c=colours, s=22, edgecolors="none")
+
+    for y in [0.5, 3.5, 6.5]:
+        ax.axhline(y, color="#CBC6D4", lw=1)
+    for label, colour in [("HRD−", "#704893"), ("HRD+", "#087E78")]:
+        ax.scatter([], [], color=colour, label=label)
+
+    ax.set_yticks(range(8), labels)
+    ax.set(xlim=(-1, audit.distance.max() + 1), ylim=(-0.6, 7.6),
+           xlabel="Absolute distance from the HRD cutoff |score − 42|")
+    ax.set_title("Number and identity of models in error", loc="left", pad=18)
+    ax.legend(loc="lower right", bbox_to_anchor=(1, 1), ncol=2, frameon=False)
+    ax.grid(axis="x", alpha=0.2)
+    save_figure(fig, "NB04_errors_continuous", directory, width=12, height=7)
+    plt.show()
+
+def learning_by_fold(X, y, cv, config, epochs=23):
+    from sklearn.metrics import roc_auc_score
+
+    sizes = [60, 100, 150, 200, 250]
+    rows = []
+
+    for fold, (train, valid) in enumerate(cv, start=1):
+        for seed in [10, 20, 30]:
+            samples = nested_samples(train, y, sizes, seed)
+
+            for n, idx in samples.items():
+                prep, model = fit_final(X.iloc[idx], y.iloc[idx], config,
+                                        epochs=epochs, seed=10)
+                X_valid = prep.transform(X.iloc[valid]).astype("float32")
+                proba = model(X_valid, training=False).numpy().ravel()
+                auc = roc_auc_score(y.iloc[valid], proba)
+                rows.append(dict(fold=fold, n=n, sample_seed=seed, auc=auc))
+
+    return pd.DataFrame(rows)
+
+
+def plot_learning_by_fold(curves, directory):
+    # Average the three patient draws within each fold first.
+    means = curves.pivot_table(index="n", columns="fold", values="auc")
+    fig, ax = plt.subplots(figsize=(8, 4.5))
+
+    for fold in means:
+        ax.plot(means.index, means[fold], color="#A799BE", alpha=0.65,
+                marker=".", label="Individual folds" if fold == 1 else None)
+
+    ax.plot(means.index, means.mean(axis=1), color="#923B68",
+            marker="o", linewidth=2.5, label="Five-fold mean")
+    ax.set(xlabel="Training patients", ylabel="Validation ROC-AUC",
+           xticks=means.index, title="Learning curves across validation folds")
+    ax.legend(frameon=False)
+    save_figure(fig, "m14_learning_by_fold", directory, width=8, height=4.5)
+    plt.show()
+    plt.close(fig)

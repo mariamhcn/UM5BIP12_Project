@@ -6,9 +6,9 @@ fold,metric,score,model
 4,ROC-AUC,0.8916256157635468,MLP
 0,Average precision,0.8262342731300257,MLP
 1,Average precision,0.8873642754184353,MLP
-2,Average precision,0.9095080457821361,MLP
+2,Average precision,0.909508045782136,MLP
 3,Average precision,0.8745791366890515,MLP
-4,Average precision,0.9325078412444301,MLP
+4,Average precision,0.93250784124443,MLP
 0,Balanced accuracy,0.6904761904761905,MLP
 1,Balanced accuracy,0.780952380952381,MLP
 2,Balanced accuracy,0.765024630541872,MLP
