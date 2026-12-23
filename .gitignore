@@ -27,3 +27,11 @@ autres/
 
 # Data README (how to download the raw data) is kept
 !02_data/raw/README.md
+
+# Autoencoder training artifacts (notebook 06), regenerated with RETRAIN = True
+04_results/autoencoder/original_z*/
+04_results/autoencoder/deeper_z*/
+04_results/autoencoder/wide_deep_z*/
+
+# Compressed expression data
+02_data/processed/*.h5ad.zip

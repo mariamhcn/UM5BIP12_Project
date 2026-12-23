@@ -1,0 +1,17 @@
+n_genes,hidden_units,dropout,l2,learning_rate,trial,question
+500,"(32, 16)",0.3,0.001,0.001,M01,Reference
+500,"(16,)",0.3,0.001,0.001,M02,Minimal network
+500,"(32,)",0.3,0.001,0.001,M03,Single hidden layer
+500,"(64, 32)",0.3,0.001,0.001,M04,Wider network
+500,"(128, 32)",0.3,0.001,0.001,M05,Larger network
+500,"(32, 16)",0.0,0.001,0.001,M06,No dropout
+500,"(32, 16)",0.5,0.001,0.001,M07,Stronger dropout
+500,"(32, 16)",0.3,0.0,0.001,M08,No L2
+500,"(32, 16)",0.3,0.0001,0.001,M09,Weak L2
+500,"(32, 16)",0.3,0.01,0.001,M10,Strong L2
+500,"(32, 16)",0.3,0.001,0.0003,M11,Lower learning rate
+500,"(32, 16)",0.3,0.001,0.003,M12,Higher learning rate
+500,"(16,)",0.3,0.01,0.001,M13,Small network with stronger L2
+500,"(16,)",0.5,0.01,0.001,M14,Small network with stronger dropout
+500,"(32, 16)",0.5,0.01,0.001,M15,Reference with stronger dropout and L2
+500,"(32, 16)",0.3,0.03,0.001,M16,Higher L2
