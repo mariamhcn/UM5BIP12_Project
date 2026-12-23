@@ -214,6 +214,34 @@ def plot_auc_vs_genes(ax, per_k, option_names, option_colours, gene_grid, title)
     ax.legend(frameon=False)
 
 
+def plot_tuning_curves(ax, table, parameter, title, n_folds=5):
+    """Mean AUC of every setting tested with the chosen genes: C on the x-axis, one line per value of parameter."""
+    chosen = table[table["chosen"]].iloc[0]
+    best = table.sort_values("roc_auc_mean", ascending=False).iloc[0]
+    # The SD of the table divides by n: dividing it by sqrt(n - 1) gives the usual standard error
+    standard_error = best["roc_auc_sd"] / np.sqrt(n_folds - 1)
+    ax.axhspan(best["roc_auc_mean"] - standard_error, best["roc_auc_mean"], color="#ececef", zorder=0,
+               label="Within 1 SE of the best")
+
+    same_genes = table[(table["score_func"] == chosen["score_func"]) & (table["k"] == chosen["k"])]
+    c_values = sorted(same_genes["C"].unique())
+    colours = [PALETTE[name]["dark"] for name in ("teal", "indigo", "orange", "grey")]
+    for value, colour, marker in zip(sorted(same_genes[parameter].unique()), colours, "osD^"):
+        rows = same_genes[same_genes[parameter] == value].sort_values("C")
+        ax.plot(range(len(c_values)), rows["roc_auc_mean"], color=colour, marker=marker,
+                label=f"{parameter} = {value:g}")
+
+    x_chosen = c_values.index(chosen["C"])
+    ax.plot(x_chosen, chosen["roc_auc_mean"], "o", markersize=15, markerfacecolor="none",
+            markeredgecolor="#c62828", markeredgewidth=2)
+    ax.annotate(f"Chosen: {chosen['roc_auc_mean']:.3f}", (x_chosen, chosen["roc_auc_mean"]), xytext=(0, 12),
+                textcoords="offset points", ha="center", color="#c62828", weight="bold")
+    ax.set_xticks(range(len(c_values)), [f"{c:g}" for c in c_values])
+    ax.set_xlabel("C")
+    ax.set_title(title)
+    ax.legend(frameon=False, loc="lower right", fontsize=9)
+
+
 def plot_top_coefficients(ax, coefs, n_top=20):
     """Largest elastic net coefficients, with the % of folds where each gene is kept."""
     top = coefs.head(n_top).iloc[::-1]
