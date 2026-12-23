@@ -7864,7 +7864,7 @@ a.anchor-link {
 <p><strong>Author: Ann-Solène A.</strong></p>
 </blockquote>
 <h3 id="Scientific-context-and-objectives">Scientific context and objectives<a class="anchor-link" href="#Scientific-context-and-objectives">¶</a></h3><p><strong>Question addressed here:</strong> without giving any label to the method, does gene expression naturally split the tumours into groups that follow the HRD status, the tumour grade (G2 vs G3), or both?</p>
-<p>Notebooks 03 and 04 <em>teach</em> a model which tumours are HRD-positive, and it works (AUC about 0.87 to 0.90). A supervised model looks for the genes linked to HRD. An unsupervised method only sees the <strong>largest sources of variation</strong> of the transcriptome, whatever they are. This notebook asks whether HRD or grade are among them. Three outcomes are possible: the groups follow HRD, they follow grade, or they follow neither (other factors, such as tumour purity or immune content, dominate).</p>
+<p>Notebooks 03 and 04 <em>teach</em> a model which tumours are HRD-positive, and it works (cross-validated AUC about 0.86 to 0.90). A supervised model looks for the genes linked to HRD. An unsupervised method only sees the <strong>largest sources of variation</strong> of the transcriptome, whatever they are. This notebook asks whether HRD or grade are among them. Three outcomes are possible: the groups follow HRD, they follow grade, or they follow neither (other factors, such as tumour purity or immune content, dominate).</p>
 <p>This is the <strong>baseline</strong> of the unsupervised side of the project, with the simplest methods: a principal component analysis (PCA) summarises the 2,000 most variable genes in a few components, then k-means groups the patients on these components. Notebook 06 replaces PCA by an autoencoder and reuses exactly the same functions (<code>01_scripts/clustering.py</code>) on the same patients, so that the two can be compared directly. See <code>README.md</code> for the biological context of the project and how to run it.</p>
 <blockquote>
 <p><strong>The rule followed throughout.</strong> HRD status and grade are <strong>never used to build the groups</strong>: not to choose the genes, not for the PCA, not for k-means. They are only used at the end, to check whether the groups found match them.</p>
@@ -8019,7 +8019,7 @@ Grade: 47 G2 and 356 G3 tumours
 <span class="k">if</span> <span class="n">p_grade_hrd</span> <span class="o">&lt;</span> <span class="mf">0.05</span><span class="p">:</span>
     <span class="nb">print</span><span class="p">(</span><span class="s2">"-&gt; HRD and grade are linked: G2 and G3 tumours do not have the same proportion of HRD-positive tumours."</span><span class="p">)</span>
 <span class="k">else</span><span class="p">:</span>
-    <span class="nb">print</span><span class="p">(</span><span class="s2">"-&gt; HRD and grade are not linked: G2 and G3 tumours have the same proportion of HRD-positive tumours."</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"-&gt; No detectable link between HRD and grade: G2 and G3 tumours have similar proportions of HRD-positive tumours."</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
@@ -8101,7 +8101,7 @@ Grade: 47 G2 and 356 G3 tumours
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Fisher's exact test, grade vs HRD: odds ratio = 1.05, p = 0.88
--&gt; HRD and grade are not linked: G2 and G3 tumours have the same proportion of HRD-positive tumours.
+-&gt; No detectable link between HRD and grade: G2 and G3 tumours have similar proportions of HRD-positive tumours.
 </pre>
 </div>
 </div>
@@ -8118,7 +8118,7 @@ Grade: 47 G2 and 356 G3 tumours
 <ul>
 <li>47 of the 403 tumours are G2 (12 %).</li>
 <li>The proportion of HRD-positive tumours is the same in G2 (53 %) and G3 (54 %); Fisher's exact test finds no link (odds ratio 1.05, p = 0.88).</li>
-<li>HRD and grade are <strong>independent</strong> in this cohort: the two questions are separate.</li>
+<li>HRD and grade show <strong>no detectable link</strong> in this cohort, so the two questions can be studied separately.</li>
 </ul>
 </div>
 </div>
@@ -9557,7 +9557,7 @@ Cluster 1    187
 <li>Without labels, the transcriptome of these 403 tumours does not split into natural groups: the silhouette is low and the patients form a continuum. Its variance is spread over many small directions (193 components for 90 %).</li>
 <li>Grade is not visible at all: no principal component and no cluster follows G2 / G3.</li>
 <li>HRD is visible, but weakly: it is linked to several components (including PC1), and the k-means clusters are slightly enriched in HRD-positive tumours (ARI 0.03 at best, significant but very small). HRD is a real but minor source of variation, which explains why a supervised model is needed to predict it (notebooks 03 and 04).</li>
-<li>HRD and grade are independent in this cohort (53 % vs 54 % HRD-positive), so the two signals do not overlap.</li>
+<li>HRD and grade show no detectable link in this cohort (53 % vs 54 % HRD-positive).</li>
 <li>This is the baseline that the autoencoder of notebook 06 must beat: with the same patients, genes, embedding sizes and clustering, do its clusters follow HRD or grade better than these ones (ARI 0.03 at best here)?</li>
 </ul>
 <h3 id="4.2-Limits">4.2 Limits<a class="anchor-link" href="#4.2-Limits">¶</a></h3><ul>
@@ -9688,7 +9688,7 @@ Cluster 1    187
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="References">References<a class="anchor-link" href="#References">¶</a></h2><p>[1] Knijnenburg, Theo A., et al. « Genomic and Molecular Landscape of DNA Damage Repair Deficiency across The Cancer Genome Atlas ». Cell Reports, vol. 23, no 1, 2018, p. 239-254.e6. <a href="https://doi.org/10.1016/j.celrep.2018.03.076">https://doi.org/10.1016/j.celrep.2018.03.076</a></p>
+<h2 id="References">References<a class="anchor-link" href="#References">¶</a></h2><p>[1] Thorsson, Vésteinn, et al. « The Immune Landscape of Cancer ». Immunity, vol. 48, no 4, 2018, p. 812-830.e14. <a href="https://doi.org/10.1016/j.immuni.2018.03.023">https://doi.org/10.1016/j.immuni.2018.03.023</a></p>
 <p>[2] Telli, Melinda L., et al. « Homologous Recombination Deficiency (HRD) Score Predicts Response to Platinum-Containing Neoadjuvant Chemotherapy in Patients with Triple-Negative Breast Cancer ». Clinical Cancer Research, vol. 22, no 15, 2016, p. 3764-73. <a href="https://doi.org/10.1158/1078-0432.CCR-15-2477">https://doi.org/10.1158/1078-0432.CCR-15-2477</a></p>
 <p>[3] Malpica, Anais, et al. « Grading Ovarian Serous Carcinoma Using a Two-Tier System ». The American Journal of Surgical Pathology, vol. 28, no 4, 2004, p. 496-504. <a href="https://doi.org/10.1097/00000478-200404000-00009">https://doi.org/10.1097/00000478-200404000-00009</a></p>
 <p>[4] Bodurka, Diane C., et al. « Reclassification of Serous Ovarian Carcinoma by a 2-Tier System: A Gynecologic Oncology Group Study ». Cancer, vol. 118, no 12, 2012, p. 3087-94. <a href="https://doi.org/10.1002/cncr.26618">https://doi.org/10.1002/cncr.26618</a></p>

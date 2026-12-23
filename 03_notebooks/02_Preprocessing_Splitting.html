@@ -7864,7 +7864,7 @@ a.anchor-link {
 <p><strong>Author: Ann-Solène A.</strong></p>
 </blockquote>
 <p><strong>Question addressed here:</strong> how do we turn the raw RNA-seq counts of the patients with a high-grade serous tumour into data that a model can learn from, and set up an honest evaluation, without any information from the test patients leaking into training?</p>
-<p>Tumours that cannot repair DNA by homologous recombination (HR-deficient, or HRD-positive) respond better to platinum chemotherapy and PARP inhibitors. HRD is measured from DNA; the project asks whether gene expression alone can predict it. Notebook 01 assembled the cohort and checked its quality. This notebook prepares the data and fixes the evaluation design shared by notebooks 03 to 05. <strong>No model is trained here.</strong></p>
+<p>Tumours that cannot repair DNA by homologous recombination (HR-deficient, or HRD-positive) respond better to platinum chemotherapy and PARP inhibitors. HRD is measured from DNA; the project asks whether gene expression alone can predict it. Notebook 01 assembled the cohort and checked its quality. This notebook prepares the data and fixes the evaluation design shared by notebooks 03 and 04. <strong>No model is trained here.</strong></p>
 <blockquote>
 <p><strong>The rule followed throughout.</strong> Anything that <em>learns</em> from the data (which genes to keep, the mean and standard deviation of each gene, and later the model itself) is learned on the training patients only, then applied unchanged to the other patients. Breaking this rule is called <strong>data leakage</strong>: the model is then evaluated on patients it has partly seen, and its performance is overestimated [1].</p>
 </blockquote>
@@ -8291,7 +8291,7 @@ Genes never detected in any patient: 2669
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h3 id="1.2-Study-population:-high-grade-serous-tumours">1.2 Study population: high-grade serous tumours<a class="anchor-link" href="#1.2-Study-population:-high-grade-serous-tumours">¶</a></h3><p>The question of the project only makes sense for <strong>high-grade serous ovarian carcinoma (HGSOC)</strong>: it is the subtype in which HRD is frequent (about half of the tumours) and in which the HRD status guides treatment (platinum, PARP inhibitors). TCGA-OV was built to contain only this subtype [5], but its clinical file still records the grade with the old <strong>three-tier</strong> system (G1, G2, G3).</p>
-<p>Serous carcinomas are now graded with a <strong>two-tier</strong> system [6], since adopted by the WHO classification: <em>low grade</em> corresponds to the old G1, and <em>high grade</em> groups the old <strong>G2 and G3</strong>. In the GOG-158 trial, patients with G2 and G3 serous tumours had the same outcome, which supports grouping them [7]. We therefore keep the G2 and G3 tumours, and remove:</p>
+<p>Serous carcinomas are now graded with a <strong>two-tier</strong> system [6], since adopted by the WHO classification: <em>low grade</em> corresponds to the old G1, and <em>high grade</em> groups the old <strong>G2 and G3</strong>. In the GOG-158 trial, patients with G2 and G3 serous tumours did not differ in clinical outcome in multivariate analysis, which supports grouping them [7]. We therefore keep the G2 and G3 tumours, and remove:</p>
 <ul>
 <li><strong>GX</strong>: the grade could not be assessed;</li>
 <li><strong>GB</strong>: borderline tumours, which are not invasive carcinomas;</li>
@@ -9514,7 +9514,7 @@ Mann-Whitney p = 0.63
 <p><strong>Findings.</strong></p>
 <ul>
 <li>18,059 of the 59,427 genes are kept (30 %). Between 10 % and 50 % of patients, the number of genes kept only moves from 19,625 to 15,695: the exact threshold changes little.</li>
-<li>Before the filter (figure 4.1A), most values are close to 0: these are the genes that are not expressed. After the filter (figure 4.1B), each patient shows the expected distribution of expressed genes, and the 322 curves lie on top of each other: once depth is corrected, no patient stands out, and HRD-positive and HRD-negative patients have the same global distribution.</li>
+<li>Before the filter (figure 4.1A), most values are close to 0: these are the genes that are not expressed. After the filter (figure 4.1B), each patient shows the expected distribution of expressed genes, and the 322 curves largely overlap, except near zero: once depth is corrected, HRD-positive and HRD-negative patients have similar global distributions.</li>
 </ul>
 </div>
 </div>
@@ -9762,7 +9762,7 @@ Mann-Whitney p = 0.63
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <p><strong>Findings.</strong></p>
 <ul>
-<li>The two options keep very different genes: only 140 of the 2,000 genes (7.0 %) are in both lists. Most of the variability between tumours is therefore not related to HRD; it probably reflects other biological differences (for example immune infiltration or tumour purity), which notebook 03 can help to check.</li>
+<li>The two options keep very different genes: only 140 of the 2,000 genes (7.0 %) are in both lists. Most of the variability between tumours is therefore not related to HRD; it probably reflects other biological differences (for example immune infiltration or tumour purity).</li>
 <li>The genes that best separate the two groups change only modestly: most have a log2 fold change of about 0.4 to 0.6 in absolute value (a 1.3- to 1.5-fold change). HRD shifts many genes a little rather than a few genes strongly, in line with the differential expression analysis of notebook 01.</li>
 <li>Option A is safer (it never looks at the label); option B is more targeted but must stay inside the folds. Which one predicts better is tested in notebook 03.</li>
 </ul>
@@ -9910,7 +9910,7 @@ Pipeline(steps=[('expression_filter', ExpressionFilter()),
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <p><strong>Findings.</strong></p>
 <ul>
-<li>The hand-written fold and the <code>Pipeline</code> give exactly the same matrix for the 65 validation patients: the <code>Pipeline</code> does nothing more than the six lines above, and learns nothing from the validation patients.</li>
+<li>The hand-written fold and the <code>Pipeline</code> give exactly the same matrix for the 65 validation patients: the <code>Pipeline</code> does nothing more than the steps written by hand above, and learns nothing from the validation patients.</li>
 <li>Notebooks 03 and 04 therefore give the <code>Pipeline</code> to the cross-validation tools of scikit-learn, which refit it in every fold.</li>
 </ul>
 </div>
@@ -10234,8 +10234,8 @@ Pipeline(steps=[('expression_filter', ExpressionFilter()),
 <ul>
 <li>PC1 and PC2 explain only 11.7 % and 9.2 % of the variance, and HRD-positive and HRD-negative patients overlap on them (figure 5.1).</li>
 <li>HRD is significantly associated with PC3 only (p = 1 × 10⁻³). It is also weakly linked to PC1 (p = 3 × 10⁻³) and PC5 (p = 0.03), but these do not pass the correction. HRD is one source of variation among others, spread over several components, and does not separate the groups: a supervised model is needed to combine them.</li>
-<li>Age is the clinical factor most linked to the transcriptome (PC2, p = 3 × 10⁻⁴; PC3, p = 2 × 10⁻⁸). FIGO stage is linked to PC4 (p = 1 × 10⁻³). Sequencing depth and grade (G2 vs G3) are not associated with any of the five components after correction (all p &gt; 0.002): no technical factor dominates the data, and G2 tumours do not form a separate group (figure 5.2C).</li>
-<li>The test patients fall in the same cloud as the training patients, so there is no batch effect between the two sets. The five outliers of notebook 01 lie inside the cloud, which supports keeping them.</li>
+<li>Age is the clinical factor most linked to the transcriptome (PC2, p = 3 × 10⁻⁴; PC3, p = 2 × 10⁻⁸). FIGO stage is linked to PC4 (p = 1 × 10⁻³). Sequencing depth is weakly linked to PC3 (p = 4 × 10⁻³), which does not pass the correction, and grade (G2 vs G3) is not associated with any of the five components (all p &gt; 0.1): depth does not dominate the data, and G2 tumours do not form a separate group (figure 5.2C).</li>
+<li>The test patients fall in the same cloud as the training patients: there is no visible shift between the two sets. The five outliers of notebook 01 lie inside the cloud, which supports keeping them.</li>
 </ul>
 </div>
 </div>
@@ -10248,7 +10248,7 @@ Pipeline(steps=[('expression_filter', ExpressionFilter()),
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="6.-Discussion">6. Discussion<a class="anchor-link" href="#6.-Discussion">¶</a></h2><h3 id="6.1-Main-points">6.1 Main points<a class="anchor-link" href="#6.1-Main-points">¶</a></h3><ul>
-<li>No technical confounder was found: sequencing depth does not differ between HRD groups and is not linked to the main components of variation.</li>
+<li>Sequencing depth does not differ between HRD groups, and none of its links with the first five components passes the correction (the strongest is with PC3, p = 4 × 10⁻³): it does not appear to be a major confounder.</li>
 <li>The two pre-filtering options keep almost disjoint gene lists (140 genes in common out of 2,000). This is a real choice, left to cross-validation in notebook 03 together with the number of genes.</li>
 <li>HRD is a weak, spread-out signal in the transcriptome: it is linked to PC3 (and weakly to PC1) but does not separate the patients. This is consistent with published transcriptomic HRD classifiers, which reach an AUC of about 0.86 on TCGA-OV (IdentifiHR [13]), and justifies supervised models.</li>
 <li>Age is linked to PC2 and PC3, and stage to PC4. The final evaluation can check that the predictions of the models do not simply follow age or stage.</li>
@@ -10258,7 +10258,7 @@ Pipeline(steps=[('expression_filter', ExpressionFilter()),
 <li>The AnnData file has gene symbols only and no gene biotype, so non-coding genes are kept as long as they pass the expression filter.</li>
 <li>log2 CPM does not correct composition effects (TMM or DESeq2 size factors would). This matters most for differential expression; here the genes are standardized afterwards and the models use relative differences between patients.</li>
 <li>The thresholds of the expression filter are conventional, not tuned, but section 4.1 shows that they change the number of genes little.</li>
-<li>A quantitative check of leakage (the score of a model when genes are selected before versus inside cross-validation, as in the scikit-learn documentation) needs a model, so it belongs in notebook 03.</li>
+<li>A quantitative check of leakage (the score of a model when genes are selected before versus inside cross-validation, as in the scikit-learn documentation) needs a model and was not done in this project.</li>
 <li>Tumour purity is not corrected; it may drive part of the variation and could be added as a covariate later.</li>
 </ul>
 <h3 id="6.3-Next-step">6.3 Next step<a class="anchor-link" href="#6.3-Next-step">¶</a></h3><p>Notebook 03 adds the models (elastic net, SVM with an RBF kernel) at the end of this pipeline, and chooses the pre-filtering option and the number of genes on the same 5 folds.</p>
