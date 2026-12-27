@@ -43,16 +43,16 @@ def first_line_platinum(treatments):
     return table[table["platinum_start"] <= FIRST_LINE_WINDOW]
 
 
-def first_event_after(followup, start):
+def first_event_after(followup, start, event_columns=("days_to_recurrence", "days_to_progression")):
     """First recurrence or progression after the start of platinum, per patient."""
-    events = followup[["patient_id"]].assign(
-        event=followup[["days_to_recurrence", "days_to_progression"]].min(axis=1))
+    events = followup[["patient_id"]].assign(event=followup[list(event_columns)].min(axis=1))
     events = events.join(start, on="patient_id")
     events = events[events["event"] > events["platinum_start"]]
     return events.groupby("patient_id")["event"].min()
 
 
-def platinum_response(treatments, followup, last_contact, patients):
+def platinum_response(treatments, followup, last_contact, patients,
+                      event_columns=("days_to_recurrence", "days_to_progression")):
     """Platinum-sensitive (1) / resistant (0) label with the reason of each decision.
 
     - event before the end of platinum or within 6 months of it: resistant;
@@ -60,10 +60,12 @@ def platinum_response(treatments, followup, last_contact, patients):
     - no event and followed 6 months or more after the end: sensitive;
     - no event and followed less than 6 months: not classifiable (censored too early);
     - no first-line platinum with a known end: not classifiable.
+
+    event_columns : ("days_to_recurrence",) alone ignores progressions (sensitivity analysis).
     """
     regimen = first_line_platinum(treatments)
     table = regimen.reindex(patients)
-    table["event"] = first_event_after(followup, regimen["platinum_start"]).reindex(patients)
+    table["event"] = first_event_after(followup, regimen["platinum_start"], event_columns).reindex(patients)
     table["last_contact"] = last_contact.reindex(patients)
     table["pfi_days"] = table["event"] - table["platinum_end"]
     followed = table["last_contact"] - table["platinum_end"]
@@ -100,6 +102,26 @@ def read_gdc_clinical(raw_dir):
         vital_status=("vital_status", "first"),
         days_to_death=("days_to_death", "max"),
         days_to_last_follow_up=("days_to_last_follow_up", "max"))
+
+
+def read_residual_disease(raw_dir):
+    """Largest residual tumour after surgery, from the GDC pathology_detail.tsv."""
+    path = next(Path(raw_dir).glob("clinical.project-tcga-ov.*/pathology_detail.tsv"))
+    pathology = pd.read_csv(path, sep="\t", na_values="'--", low_memory=False)
+    residual = pathology.groupby("cases.submitter_id")["pathology_details.residual_tumor_measurement"].first()
+    return residual.rename("residual_disease").rename_axis("patient_id")
+
+
+def export_clinical_outcomes(raw_dir, patients, path):
+    """Survival and residual disease of the cohort in one small table for notebook 08.
+
+    The raw GDC files are not in the main branch; this table (one row per patient,
+    same open-access data) is, so the notebook runs without them.
+    """
+    table = read_gdc_clinical(raw_dir).join(read_residual_disease(raw_dir), how="outer")
+    table = table.reindex(patients).rename_axis("patient_id")
+    table.to_csv(path)
+    return table
 
 
 def overall_survival(clinical, followup, patients):
@@ -149,14 +171,66 @@ def adjusted_logit(outcome, design):
                          "ci_high": np.exp(ci[1]), "p_value": fit.pvalues}).drop("const"), int(fit.nobs)
 
 
-def cox_model(time, event, design):
-    """Cox proportional hazards model; hazard ratios with 95 % CI."""
-    data = pd.concat([time.rename("time"), event.rename("event"), design], axis=1).dropna()
-    fit = PHReg(data["time"], data[design.columns], status=data["event"]).fit()
+def compare_odds_ratios(status_a, status_b, outcome, n_boot=2000, random_state=42):
+    """Ratio of two odds ratios measured on the same patients, with a paired bootstrap CI.
+
+    A ratio of 1 means that both statuses are equally associated with the outcome.
+    Two overlapping confidence intervals do not answer this question: the patients
+    are the same, so the two odds ratios are correlated. 0.5 is added to every cell.
+    """
+    data = np.column_stack([status_a, status_b, outcome]).astype(int)
+
+    def log_or(status, y):
+        cells = np.bincount(2 * status + y, minlength=4) + 0.5      # 00, 01, 10, 11
+        return np.log(cells[3] * cells[0] / (cells[2] * cells[1]))
+
+    rng = np.random.default_rng(random_state)
+    draws = []
+    for _ in range(n_boot):
+        sample = data[rng.integers(0, len(data), len(data))]
+        draws.append(log_or(sample[:, 0], sample[:, 2]) - log_or(sample[:, 1], sample[:, 2]))
+    low, high = np.quantile(draws, [0.025, 0.975])
+    estimate = log_or(data[:, 0], data[:, 2]) - log_or(data[:, 1], data[:, 2])
+    return {"ratio_of_or": np.exp(estimate), "ci_low": np.exp(low), "ci_high": np.exp(high)}
+
+
+def cox_model(time, event, design, strata=None):
+    """Cox proportional hazards model; hazard ratios with 95 % CI.
+
+    strata : optional groups with their own baseline hazard, for a covariate that
+    does not respect the proportional hazards assumption.
+    """
+    data = pd.concat([time.rename("time"), event.rename("event"), design], axis=1)
+    if strata is not None:
+        data["strata"] = strata
+    data = data.dropna()
+    groups = data["strata"] if strata is not None else None
+    fit = PHReg(data["time"], data[design.columns], status=data["event"], strata=groups).fit()
     ci = fit.conf_int()
     return pd.DataFrame({"hazard_ratio": np.exp(fit.params), "ci_low": np.exp(ci[:, 0]),
                          "ci_high": np.exp(ci[:, 1]), "p_value": fit.pvalues},
                         index=design.columns), len(data)
+
+
+def proportional_hazards_test(time, event, design):
+    """Grambsch-Therneau test of the proportional hazards assumption, per covariate.
+
+    If a hazard ratio is constant, the Schoenfeld residuals do not change with time.
+    A small p-value means that the effect of the covariate changes during follow-up.
+    """
+    data = pd.concat([time.rename("time"), event.rename("event"), design], axis=1).dropna()
+    data = data.sort_values("time")
+    fit = PHReg(data["time"].to_numpy(), data[design.columns].to_numpy(),
+                status=data["event"].to_numpy()).fit()
+    dead = data["event"].to_numpy() == 1
+    residuals = fit.schoenfeld_residuals[dead]
+    ranks = stats.rankdata(data["time"])[dead]
+    ranks = ranks - ranks.mean()
+    covariance = fit.cov_params()
+    n_events = dead.sum()
+    slope = ranks @ (n_events * residuals @ covariance)
+    chi2 = slope ** 2 / (n_events * np.diag(covariance) * (ranks ** 2).sum())
+    return pd.DataFrame({"chi2": chi2, "p_value": stats.chi2.sf(chi2, 1)}, index=design.columns)
 
 
 def logrank(time, event, group):

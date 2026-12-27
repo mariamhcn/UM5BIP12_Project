@@ -12,12 +12,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from scipy import stats
-from sklearn.base import clone
+from scipy.spatial.distance import cdist
 from sklearn.metrics import (average_precision_score, balanced_accuracy_score,
                              confusion_matrix, f1_score, precision_recall_curve,
-                             roc_auc_score, roc_curve)
+                             recall_score, roc_auc_score, roc_curve)
 from statsmodels.stats.multitest import multipletests
 
+from models import corrected_paired_ttest
 from preprocessing import load_cohort, normalize_log2cpm
 from utils_figures import MODEL_COLOURS, PALETTE
 
@@ -27,9 +28,7 @@ MODELS = ["Elastic net", "SVM (RBF)", "MLP"]
 # the MLP, decision function 0 for the SVM (same rule as the error analysis of NB04).
 THRESHOLDS = {"Elastic net": 0.5, "SVM (RBF)": 0.0, "MLP": 0.5}
 
-METRICS = ["ROC-AUC", "Average precision", "Balanced accuracy", "F1"]
-DISTANCE_BINS = [0, 5, 10, 20, np.inf]
-DISTANCE_LABELS = ["<5", "5 to <10", "10 to <20", "≥20"]
+METRICS = ["ROC-AUC", "Average precision", "Balanced accuracy", "F1", "Recall", "Specificity"]
 
 
 # ---------------------------------------------------------------------------
@@ -79,13 +78,15 @@ def model_scores(X, elastic_net, svm, mlp_prep, mlp):
 
 
 def classification_metrics(y, score, threshold):
-    """The 4 metrics of the decision log for one model."""
+    """The 4 metrics of the decision log for one model, plus recall and specificity."""
     pred = (np.asarray(score) >= threshold).astype(int)
     return {
         "ROC-AUC": roc_auc_score(y, score),
         "Average precision": average_precision_score(y, score),
         "Balanced accuracy": balanced_accuracy_score(y, pred),
         "F1": f1_score(y, pred, zero_division=0),
+        "Recall": recall_score(y, pred, zero_division=0),
+        "Specificity": recall_score(y, pred, pos_label=0, zero_division=0),
     }
 
 
@@ -141,20 +142,32 @@ def bootstrap_intervals(point, boot, level=0.95):
     return pd.concat([estimate, ci], axis=1).reset_index()
 
 
-def paired_differences(boot, comparisons, metric="ROC-AUC"):
-    """Bootstrap difference of a metric between two models (first minus second).
+def delong_test(y, score_a, score_b):
+    """DeLong test for two correlated ROC-AUCs measured on the same patients.
 
-    The p-value is the two-sided bootstrap p-value (twice the smaller share of
-    replicates on one side of 0), then corrected for the number of comparisons
-    with Holm's method.
+    Each patient gets a "placement value": the share of patients of the other class
+    she is ranked correctly against. The covariance of these values between the two
+    models gives the standard error of the AUC difference (DeLong et al., 1988).
     """
-    wide = boot[boot["metric"] == metric].pivot(index="replicate", columns="model", values="score")
-    rows = []
-    for a, b in comparisons:
-        diff = wide[a] - wide[b]
-        p = min(1.0, 2 * min((diff <= 0).mean(), (diff >= 0).mean()))
-        rows.append({"comparison": f"{a} - {b}", "metric": metric, "mean_diff": diff.mean(),
-                     "ci_low": diff.quantile(0.025), "ci_high": diff.quantile(0.975), "p_value": p})
+    y = np.asarray(y).astype(bool)
+    auc, v_pos, v_neg = [], [], []
+    for score in (np.asarray(score_a, dtype=float), np.asarray(score_b, dtype=float)):
+        diff = score[y][:, None] - score[~y][None, :]
+        wins = (diff > 0) + 0.5 * (diff == 0)
+        auc.append(wins.mean())
+        v_pos.append(wins.mean(axis=1))
+        v_neg.append(wins.mean(axis=0))
+    cov = np.cov(v_pos) / y.sum() + np.cov(v_neg) / (~y).sum()
+    difference = auc[0] - auc[1]
+    se = np.sqrt(cov[0, 0] + cov[1, 1] - 2 * cov[0, 1])
+    z = difference / se if se > 0 else 0.0
+    return {"auc_diff": difference, "ci_low": difference - 1.96 * se,
+            "ci_high": difference + 1.96 * se, "p_value": 2 * stats.norm.sf(abs(z))}
+
+
+def auc_differences(y, scores, comparisons):
+    """DeLong test of each pair of models (first minus second), Holm-corrected p-values."""
+    rows = [{"comparison": f"{a} - {b}", **delong_test(y, scores[a], scores[b])} for a, b in comparisons]
     table = pd.DataFrame(rows)
     table["p_holm"] = multipletests(table["p_value"], method="holm")[1]
     return table
@@ -164,13 +177,19 @@ def paired_differences(boot, comparisons, metric="ROC-AUC"):
 # Errors and the genomic cutoff
 # ---------------------------------------------------------------------------
 
-def errors_by_distance(y, scores, hrd_score, cutoff=42):
-    """Share of misclassified patients (%) by distance of the HRD score from the cutoff."""
-    distance = pd.cut((hrd_score - cutoff).abs(), DISTANCE_BINS, right=False, labels=DISTANCE_LABELS)
-    table = pd.DataFrame({name: (scores[name] >= THRESHOLDS[name]).astype(int) != y for name in MODELS})
-    rates = 100 * table.groupby(distance, observed=False).mean()
-    rates["Patients"] = distance.value_counts().reindex(DISTANCE_LABELS)
-    return rates
+def error_audit(y, scores, hrd_score, cutoff=42):
+    """Errors of the three models per patient, with the distance of the HRD score from the cutoff.
+
+    Same content as the error table of notebook 04 (classification_errors in mlp.py):
+    the distance stays continuous, it is not cut into classes. Also returns the set of
+    misclassified patients of each model, for plot_distance().
+    """
+    errors = pd.DataFrame({name: (scores[name] >= THRESHOLDS[name]).astype(int) != y for name in MODELS})
+    audit = pd.DataFrame({"patient_id": y.index, "HRD_status": y.to_numpy(),
+                          "HRD_score": hrd_score.loc[y.index].to_numpy(),
+                          "distance": (hrd_score.loc[y.index] - cutoff).abs().to_numpy(),
+                          "n_errors": errors.sum(axis=1).to_numpy()})
+    return audit, [set(errors.index[errors[name]]) for name in MODELS]
 
 
 def score_correlations(scores, hrd_score):
@@ -186,39 +205,133 @@ def score_correlations(scores, hrd_score):
 # Interpretation and sensitivity (training patients, saved folds)
 # ---------------------------------------------------------------------------
 
-def permutation_importance_auc(score_fn, X, y, genes, n_repeats=5, random_state=42):
+def permutation_importance_auc(score_fn, Z, y, genes, n_repeats=5, random_state=42):
     """Drop in ROC-AUC when one gene is shuffled across patients.
 
-    score_fn takes a log2 CPM table and returns one score per patient. Shuffling a
-    gene before the pipeline is the same as shuffling it after the z-score, because
-    the z-score works gene by gene. A large drop means the model relies on the gene.
+    Z is the table of z-scored genes that enters the classifier and score_fn returns
+    one score per patient. A large drop means that the model relies on this gene and
+    cannot replace it with a correlated one.
     """
     rng = np.random.default_rng(random_state)
-    reference = roc_auc_score(y, score_fn(X))
+    reference = roc_auc_score(y, score_fn(Z))
+    shuffled = Z.to_numpy(copy=True)
     drops = {}
     for gene in genes:
-        shuffled = X.copy()
+        j = Z.columns.get_loc(gene)
         losses = []
         for _ in range(n_repeats):
-            shuffled[gene] = rng.permutation(X[gene].to_numpy())
+            shuffled[:, j] = rng.permutation(Z[gene].to_numpy())
             losses.append(reference - roc_auc_score(y, score_fn(shuffled)))
+        shuffled[:, j] = Z[gene].to_numpy()
         drops[gene] = np.mean(losses)
     return pd.Series(drops, name="auc_drop").sort_values(ascending=False)
 
 
-def cv_auc_without_genes(pipe, X, y, cv, genes):
-    """ROC-AUC of each saved fold with all genes and without `genes`.
+def svm_gradient(svm, Z):
+    """Gradient of the SVM decision function for each patient (rows) and gene (columns).
 
-    The pipeline keeps its frozen hyperparameters and is refitted in each fold,
-    so the comparison is paired and uses no test patient.
+    f(z) = sum_i a_i exp(-gamma |z - s_i|^2) + b, so
+    df/dz = -2 gamma sum_i a_i K(z, s_i) (z - s_i), with s_i the support vectors.
+    """
+    Z = np.asarray(Z, dtype=float)
+    support, weights = svm.svc_.support_vectors_, svm.svc_.dual_coef_.ravel()
+    kernel = np.exp(-svm.gamma_ * cdist(Z, support, "sqeuclidean")) * weights
+    return -2 * svm.gamma_ * (kernel.sum(axis=1, keepdims=True) * Z - kernel @ support)
+
+
+def mlp_gradient(mlp, Z):
+    """Gradient of the MLP log-odds for each patient (rows) and gene (columns)."""
+    import tensorflow as tf
+    inputs = tf.convert_to_tensor(np.asarray(Z, dtype="float32"))
+    with tf.GradientTape() as tape:
+        tape.watch(inputs)
+        proba = mlp(inputs, training=False)
+        log_odds = tf.math.log(proba) - tf.math.log1p(-proba)
+    return tape.gradient(log_odds, inputs).numpy()
+
+
+def summarize_gradients(gradients):
+    """Mean gradient per gene and model over the folds, and stability of its sign.
+
+    gradients : long table (model, fold, gene, gradient), one mean gradient per fold.
+    n_folds counts the folds where the gene was selected; same_sign is the share of
+    these folds that agree with the sign of the mean. A gene that is not selected in
+    a fold has no effect there, so it counts as 0 in the mean. The rank is given by
+    the absolute mean gradient within each model.
+    """
+    total_folds = gradients["fold"].nunique()
+    table = gradients.groupby(["model", "gene"])["gradient"].agg(
+        mean_gradient=lambda g: g.sum() / total_folds, n_folds="size",
+        same_sign=lambda g: (np.sign(g) == np.sign(g.sum())).mean()).reset_index()
+    table["rank"] = table.groupby("model")["mean_gradient"].transform(
+        lambda g: g.abs().rank(ascending=False, method="first")).astype(int)
+    return table.sort_values(["model", "rank"]).reset_index(drop=True)
+
+
+def cv_auc_without_genes(fit_score, X, y, cv, genes):
+    """ROC-AUC of each validation fold with all genes and without `genes`.
+
+    fit_score(X_fit, y_fit, X_val) refits a pipeline with its frozen hyperparameters
+    and returns the scores of the validation patients. Both versions see the same
+    folds, so the comparison is paired, and no test patient is used.
     """
     rows = []
-    for fold, (fit_idx, val_idx) in enumerate(cv):
-        for label, columns in [("All genes", X.columns), ("Without " + "/".join(genes), X.columns.drop(genes))]:
-            model = clone(pipe).fit(X.iloc[fit_idx][columns], y.iloc[fit_idx])
-            score = continuous_score(model, X.iloc[val_idx][columns])
-            rows.append({"fold": fold, "genes": label, "ROC-AUC": roc_auc_score(y.iloc[val_idx], score)})
+    reduced = X.drop(columns=genes)
+    for evaluation, (fit_idx, val_idx) in enumerate(cv):
+        for label, table in [("all_genes", X), ("without_genes", reduced)]:
+            score = fit_score(table.iloc[fit_idx], y.iloc[fit_idx], table.iloc[val_idx])
+            rows.append({"evaluation": evaluation, "genes": label,
+                         "ROC-AUC": roc_auc_score(y.iloc[val_idx], score)})
     return pd.DataFrame(rows)
+
+
+def sensitivity_tests(sensitivity, n_fit, n_val):
+    """Corrected paired t-test (without - with the genes) per model, Holm-corrected."""
+    rows = []
+    for name, table in sensitivity.groupby("model"):
+        wide = table.pivot(index="evaluation", columns="genes", values="ROC-AUC")
+        test = corrected_paired_ttest(wide["without_genes"] - wide["all_genes"], n_fit, n_val)
+        rows.append({"model": name, "auc_all": wide["all_genes"].mean(),
+                     "auc_without": wide["without_genes"].mean(), **test})
+    tests = pd.DataFrame(rows)
+    tests["p_holm"] = multipletests(tests["p_value"], method="holm")[1]
+    return tests
+
+
+# ---------------------------------------------------------------------------
+# Pathways
+# ---------------------------------------------------------------------------
+
+def read_gmt(path):
+    """MSigDB .gmt file -> {gene set name: set of gene symbols}."""
+    lines = Path(path).read_text().splitlines()
+    return {fields[0]: set(fields[2:]) for fields in (line.split("\t") for line in lines) if len(fields) > 2}
+
+
+def over_representation(top_genes, background, gene_sets, min_size=5):
+    """Hypergeometric over-representation test, with Benjamini-Hochberg FDR.
+
+    background is the list of genes given to the model, not the whole genome: these
+    genes were pre-selected for their difference between HRD groups, so against the
+    genome almost any subset of them would look enriched. Sets with fewer than
+    min_size genes in the background are not tested.
+    """
+    background = set(background)
+    top = set(top_genes) & background
+    rows = []
+    for name, genes in gene_sets.items():
+        in_background = genes & background
+        if len(in_background) < min_size:
+            continue
+        overlap = top & in_background
+        p = stats.hypergeom.sf(len(overlap) - 1, len(background), len(in_background), len(top))
+        rows.append({"pathway": name, "set_in_background": len(in_background), "overlap": len(overlap),
+                     "expected": len(top) * len(in_background) / len(background), "p_value": p,
+                     "genes": ", ".join(sorted(overlap))})
+    table = pd.DataFrame(rows, columns=["pathway", "set_in_background", "overlap", "expected",
+                                        "p_value", "genes"])
+    table["fdr"] = multipletests(table["p_value"], method="fdr_bh")[1] if len(table) else []
+    return table.sort_values("p_value").reset_index(drop=True)
 
 
 def major_stage(figo_stage):
