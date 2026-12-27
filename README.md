@@ -381,7 +381,7 @@ The main findings were:
 
 These results motivated the investigation of nonlinear representations using autoencoders.
 
-### 4.6. Standard and denoising autoencoders — NB06
+### 4.6. Standard and denoising autoencoders - NB06
 
 #### Experimental design
 
@@ -423,7 +423,7 @@ Three architectures were compared across six latent dimensions and three random 
 | 128–64–32 | 0.7414 |
 | 256–128–64–32 | 0.7568 |
 
-The original 128–64 encoder was retained based on its lowest average validation MSE.
+The original 128-64 encoder was retained based on its lowest average validation MSE.
 
 A total of 126 distinct development fits were performed across the architecture screening and noise experiments, including configurations reused between experiments.
 
@@ -454,12 +454,12 @@ K-means clustering was performed on the standardized latent representations and 
 | --- | --- |
 | Cluster separation | Higher mean silhouette scores for autoencoders at all six matched dimensions |
 | Agreement with HRD status | Mean ARI between 0.013 and 0.038 at k = 2 |
-| Agreement with grade | Mean ARI between −0.009 and 0.012 at k = 2 |
+| Agreement with grade | Mean ARI between -0.009 and 0.012 at k = 2 |
 | Patient resampling stability | Median pairwise ARI of 0.124 for the illustrative two-dimensional DAE |
 | HRD-associated expression dispersion | 0.9134%, adjusted p = 0.002 |
 | Grade-associated expression dispersion | 0.3379%, adjusted p = 0.071 |
 
-Although 85 of 105 HRD association tests reached statistical significance after multiple-testing correction, agreement between clusters and HRD status remained weak. These comparisons involved the same patients and cannot be considered independent replications.
+Although 85 of 105 HRD association tests reached statistical significance after multiple testing correction, agreement between clusters and HRD status remained weak. These comparisons involved the same patients and cannot be considered independent replications.
 
 Before dimensionality reduction, differences between HRD group centroids accounted for less than 1% of total expression dispersion in the selected gene space.
 
@@ -510,7 +510,7 @@ The planned analyses include:
 
 Clinical covariates include age, FIGO stage and residual disease where available.
 
-**Status — In progress. Clinical endpoint reconstruction and eligibility criteria remain under validation.**
+**Status - In progress. Clinical endpoint reconstruction and eligibility criteria remain under validation.**
 
 ### 4.9. Overall interpretation
 
@@ -606,10 +606,10 @@ The final evaluation and clinical analysis extend this structure with `07_Final_
 
 The AnnData object contains:
 
-- `adata.X` — 413 × 59,427 raw counts.
-- `adata.obs` — patient identifiers, genomic HRD labels, clinical variables and QC metrics.
-- `adata.var` — gene symbols.
-- `adata.uns` — dataset provenance, HRD threshold and QC denominator.
+- `adata.X` : 413 × 59,427 raw counts.
+- `adata.obs` : patient identifiers, genomic HRD labels, clinical variables and QC metrics.
+- `adata.var` : gene symbols.
+- `adata.uns` : dataset provenance, HRD threshold and QC denominator.
 
 #### Supervised models
 
@@ -650,7 +650,6 @@ The project environment can be installed using [uv](https://docs.astral.sh/uv/) 
 
 `requirements.txt` contains the Python dependencies. The `environment.yml` file provides the corresponding conda environment specification.
 
-#### Option A — uv
 
 ```bash
 uv venv --python 3.13 .venv
@@ -660,13 +659,6 @@ source .venv/bin/activate
 uv pip install -r requirements.txt
 ```
 
-#### Option B — conda
-
-```bash
-conda env create -f environment.yml
-
-conda activate tcga-ov-hrd
-```
 
 The deep learning notebooks were also executed using Python 3.11. Environment summaries are recorded in the corresponding notebooks to support reproducibility.
 
@@ -699,10 +691,6 @@ Raw source files should remain unchanged.
 
 Open the notebooks in VS Code or Jupyter using the project environment.
 
-```bash
-jupyter lab
-```
-
 The notebooks expect their working directory to be `03_notebooks/`.
 
 | Execution order | Requirement |
@@ -715,21 +703,6 @@ The notebooks expect their working directory to be `03_notebooks/`.
 | NB06 | Preprocessing settings and PCA baseline from NB05 |
 | NB07 | Frozen supervised models and preprocessing pipelines |
 | NB08 | Clinical data, out-of-fold predictions and final test predictions |
-
-PyDESeq2 is executed with one CPU in Notebook 01 to avoid multiprocessing serialization issues.
-
-#### Inspecting the exported dataset
-
-```python
-import anndata as ad
-
-adata = ad.read_h5ad("02_data/processed/tcga_ov_hrd.h5ad")
-
-X = adata.X
-y = adata.obs["HRD_status"]
-
-print(adata)
-```
 
 #### Reproducing the MLP experiments
 
@@ -804,9 +777,7 @@ Analysis code, notebooks, dependency specifications and selected non-sensitive r
 
 Data access and redistribution must comply with the applicable TCGA, GDC and MSigDB terms.
 
-## 7. Limitations and next steps
-
-### 7.1. Methodological limitations
+## 7. Limitations
 
 - The number of patients is limited relative to the number of transcriptomic features, increasing the risk of overfitting.
 - Hyperparameter selection and supervised model comparison share the same development cohort.
@@ -818,27 +789,9 @@ Data access and redistribution must comply with the applicable TCGA, GDC and MSi
 - Cohort eligibility was based on recorded histological grade. Further molecular characterisation would require additional mutation data.
 - Genomic scar-based HRD status remains an imperfect proxy for current homologous recombination function.
 - The reconstruction of platinum sensitivity from longitudinal clinical records introduces uncertainty and potential selection bias.
+  
 
-### 7.2. Remaining analyses
-
-- [x] Cohort preparation and quality control.
-- [x] Exploratory differential expression and functional enrichment.
-- [x] Shared preprocessing and stratified data partitioning.
-- [x] Conventional supervised classification.
-- [x] MLP development and regularization.
-- [x] Repeated cross-validation and corrected statistical comparisons.
-- [x] Training sample size and input dimensionality analyses.
-- [x] PCA and k-means clustering.
-- [x] Autoencoder architecture and latent dimensionality comparison.
-- [x] Reconstruction, denoising and robustness assessment.
-- [x] Comparison of linear and nonlinear unsupervised representations.
-- [x] Quantification of HRD-associated transcriptomic dispersion.
-- [ ] Final evaluation on the held-out test cohort.
-- [ ] Model-specific gene importance and biological interpretation.
-- [ ] BRCA1/2 sensitivity analyses.
-- [ ] Exploratory platinum sensitivity and survival analyses.
-
-No external validation or clinical utility has been established. This project is intended for academic research and methodological evaluation.
+*No external validation or clinical utility has been established. This project is intended for academic research and methodological evaluation.*
 
 ## 8. References and resources
 
@@ -883,9 +836,3 @@ No external validation or clinical utility has been established. This project is
 This work uses data generated by The Cancer Genome Atlas (TCGA) Research Network and made available through the NCI Genomic Data Commons and UCSC Xena.
 
 The GENCODE and MSigDB resources were used for gene annotation and biological interpretation.
-
----
-
-*UM5BIP12 — Artificial Intelligence and Deep Learning for Biology*
-
-*Master 2 Bioinformatics | Academic year 2026–2027*
