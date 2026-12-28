@@ -17,7 +17,7 @@ from statsmodels.duration.survfunc import SurvfuncRight, survdiff
 
 from utils_figures import HRD_COLOURS, PALETTE
 
-PFI_CUTOFF = 183            # 6 months, platinum-free interval (GCIG definition)
+PFI_CUTOFF = 183            # 6 months, historical convention for the platinum-free interval
 FIRST_LINE_WINDOW = 120     # first platinum must start within 120 days of diagnosis
 REGIMEN_WINDOW = 90         # platinum records starting within 90 days of the first one = same regimen
 

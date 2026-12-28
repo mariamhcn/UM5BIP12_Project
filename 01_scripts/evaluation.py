@@ -11,6 +11,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import statsmodels.api as sm
 from scipy import stats
 from scipy.spatial.distance import cdist
 from sklearn.metrics import (average_precision_score, balanced_accuracy_score,
@@ -146,7 +147,7 @@ def delong_test(y, score_a, score_b):
     """DeLong test for two correlated ROC-AUCs measured on the same patients.
 
     Each patient gets a "placement value": the share of patients of the other class
-    she is ranked correctly against. The covariance of these values between the two
+    the patient is ranked correctly against. The covariance of these values between the two
     models gives the standard error of the AUC difference (DeLong et al., 1988).
     """
     y = np.asarray(y).astype(bool)
@@ -332,6 +333,65 @@ def over_representation(top_genes, background, gene_sets, min_size=5):
                                         "p_value", "genes"])
     table["fdr"] = multipletests(table["p_value"], method="fdr_bh")[1] if len(table) else []
     return table.sort_values("p_value").reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------
+# Sample composition: proliferation, immune infiltration, stroma, purity
+# ---------------------------------------------------------------------------
+
+PROGRAMMES = {
+    "Proliferation": ["HALLMARK_E2F_TARGETS", "HALLMARK_G2M_CHECKPOINT"],
+    "Immune": ["HALLMARK_INTERFERON_GAMMA_RESPONSE", "HALLMARK_INFLAMMATORY_RESPONSE"],
+    "Stroma": ["HALLMARK_EPITHELIAL_MESENCHYMAL_TRANSITION"],
+}
+
+
+def programme_scores(X, gene_sets):
+    """Mean z-score of the genes of each programme, one row per patient.
+
+    Uses the expression only, never the HRD label. Genes below 1 CPM in more than
+    80 % of the patients are ignored (same filter as the preprocessing pipeline).
+    """
+    X = X.loc[:, (X >= 1).mean() >= 0.2]
+    z = (X - X.mean()) / X.std()
+    scores = {}
+    for name, sets in PROGRAMMES.items():
+        genes = set().union(*(gene_sets[s] for s in sets))
+        scores[name] = z[[gene for gene in z.columns if gene in genes]].mean(axis=1)
+    return pd.DataFrame(scores)
+
+
+def read_purity(ddr_dir):
+    """ABSOLUTE tumour purity of the TCGA-OV patients of the TCGA-DDR resource."""
+    ddr_dir = Path(ddr_dir)
+    samples = pd.read_csv(ddr_dir / "Samples.tsv", sep="\t", header=None, names=["sample", "cancer"])
+    names = [line.strip() for line in (ddr_dir / "Scores.tsv").read_text().splitlines() if line.strip()]
+    values = pd.read_csv(ddr_dir / "DDRscores.tsv", sep="\t", header=None, names=names)
+    assert len(values) == len(samples), "DDRscores.tsv and Samples.tsv do not match"
+    ovarian = samples["cancer"] == "OV"
+    purity = pd.Series(values.loc[ovarian, "purity"].to_numpy(), name="purity",
+                       index=samples.loc[ovarian, "sample"].str[:12].rename("patient_id"))
+    return purity[~purity.index.duplicated()].dropna()
+
+
+def adjusted_association(y, score, covariates):
+    """Odds ratio per SD of a model score for HRD, before and after adjustment.
+
+    Both logistic regressions use the same patients. log_or_change_pct is the relative
+    change of the log odds ratio when the covariates are added: a value close to
+    -100 % would mean that they explain the whole association.
+    """
+    data = pd.concat([y.rename("y"), score.rename("score"), covariates], axis=1).dropna()
+    data["score"] = (data["score"] - data["score"].mean()) / data["score"].std()
+    result, log_or = {"n": len(data)}, {}
+    for label, columns in [("crude", ["score"]), ("adjusted", ["score", *covariates.columns])]:
+        fit = sm.Logit(data["y"], sm.add_constant(data[columns])).fit(disp=False)
+        low, high = fit.conf_int().loc["score"]
+        log_or[label] = fit.params["score"]
+        result.update({f"or_{label}": np.exp(log_or[label]), f"ci_low_{label}": np.exp(low),
+                       f"ci_high_{label}": np.exp(high), f"p_{label}": fit.pvalues["score"]})
+    result["log_or_change_pct"] = 100 * (log_or["adjusted"] / log_or["crude"] - 1)
+    return result
 
 
 def major_stage(figo_stage):

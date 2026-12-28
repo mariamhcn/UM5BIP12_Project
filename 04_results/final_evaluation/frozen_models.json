@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-27",
+  "fingerprints": {
+    "Elastic net": "cc37f5ac37178a9d",
+    "SVM (RBF)": "da68daeabdf88848",
+    "MLP preprocessing": "8de115a6e243a3d2",
+    "MLP": "2b06cce650c7311e"
+  }
+}
