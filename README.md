@@ -1,131 +1,529 @@
 # Transcriptomic prediction of homologous recombination deficiency in ovarian cancer
 
-**TCGA-OV : Machine learning, deep learning and biological interpretation**
+**TCGA-OV | Machine learning, deep learning and biological interpretation**
 
-**Project status (20 December 2026) :** Notebooks 01, 02, 03 and 05 completed; notebooks 04 (MLP) and 06 (autoencoder) in progress; the final evaluation on the test set and the platinum-response analysis are planned. The results below are exploratory, not estimates of predictive performance.
+**UM5BIP12 - Artificial Intelligence and Deep Learning for Biology | Master 2 Bioinformatics**
+
+**Project status (27 December 2026)** — Notebooks 01 to 06 completed. Final evaluation, biological interpretation and exploratory clinical analyses are in progress. Supervised results currently reported below correspond to cross-validation within the development cohort.
 
 ## 1. Scientific background and objectives
 
-Homologous recombination (HR) is a major pathway involved in the repair of DNA double-strand breaks. Homologous recombination deficiency (HRD), notably associated with alterations in BRCA1/BRCA2, can lead to genomic instability and is clinically relevant in ovarian cancer, particularly in the context of platinum-based chemotherapy and PARP inhibitors.
+Homologous recombination (HR) is a major pathway involved in the repair of DNA double-strand breaks. Homologous recombination deficiency (HRD), notably associated with alterations in BRCA1 and BRCA2, can lead to genomic instability and is clinically relevant in ovarian cancer, particularly in the context of platinum-based chemotherapy and PARP inhibitors.
 
-Our hypothesis is that genomic HRD is associated with coordinated changes in tumor gene expression that can be captured by transcriptomic profiles and exploited by multivariate predictive models.
+The central hypothesis is that genomic HRD is associated with coordinated changes in tumour gene expression that can be captured by transcriptomic profiles and exploited by multivariate predictive models.
 
-**Main research question : Can transcriptomic profiles predict genomic homologous recombination deficiency in high-grade serous ovarian cancer?**
+### Main research question
 
-The project addresses four complementary questions:
+> **Can transcriptomic profiles predict genomic homologous recombination deficiency in high-grade serous ovarian cancer, and does HRD represent a major axis of transcriptomic variation?**
 
-1. Can RNA-seq profiles predict genomic HRD status, and does a multilayer perceptron (MLP) provide an advantage over linear and conventional nonlinear models?
-2. Which genes contribute most to the predictions, and are these signals consistent across models?
-3. Which biological pathways are associated with HRD-related transcriptional changes?
-4. Are independently predicted HRD statuses associated with response to platinum-based chemotherapy (exploratory)?
+Five complementary questions are addressed throughout the project.
 
-An unsupervised side asks whether HRD is a major axis of transcriptomic variation, without using the label: a PCA + k-means baseline (notebook 05) and autoencoders (notebook 06), compared on the same 403 patients, genes and clustering.
+| Question | Research objective | Notebook(s) |
+| --- | --- | --- |
+| **Q1 — Predictability** | Can genomic HRD status be predicted from RNA-seq profiles using conventional machine learning models? | NB02, NB03 |
+| **Q2 — Deep learning** | Does a compact multilayer perceptron improve HRD prediction compared with conventional machine learning models? | NB04 |
+| **Q3 — Biological interpretation** | Which genes and biological pathways contribute to HRD prediction, and are these signals consistent across models? | NB01, NB07 |
+| **Q4 — Transcriptomic structure** | Does HRD represent a major axis of transcriptomic variation, and can autoencoders recover HRD-associated structure more effectively than PCA? | NB05, NB06 |
+| **Q5 — Clinical relevance** | Is transcriptome-predicted HRD associated with platinum sensitivity and overall survival? | NB08 |
 
-The cohort is derived from TCGA-OV and restricted to high-grade serous tumours: grades G2 and G3 of the old three-tier system, which form the high-grade group of the two-tier system (Malpica et al., 2004; Bodurka et al., 2012). This leaves 403 of the 413 patients (group decision, 14 December 2026; filter applied in notebook 02).
+The supervised and unsupervised approaches address complementary aspects of the same biological question. A transcriptomic signal may be sufficiently informative for supervised prediction while accounting for only a small fraction of overall expression variation.
+
+The cohort is derived from TCGA-OV and restricted to tumours classified as G2 or G3 under the historical three-tier grading system. This operational definition of high-grade disease follows the rationale of the two-tier classification system (Malpica et al., 2004 and Bodurka et al., 2012).
+
+A total of **403 patients** were retained for modelling from the 413 patients with matched RNA-seq and genomic HRD data.
 
 ## 2. Data sources
 
-| Resource                                                                                                                         | Input file(s)                                      | Purpose                                                                               |
-| -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| [UCSC Xena](https://xena.ucsc.edu/) / [GDC](https://portal.gdc.cancer.gov/) — TCGA-OV                                             | `tcga-ov.star_counts.tsv`                        | Raw gene-level RNA-seq counts (model inputs)                                          |
-| [Pan-Cancer HRD scores](https://gdc.cancer.gov/about-data/publications/panimmune) (Thorsson et al., 2018), available through Xena | `TCGA.HRD_withSampleID.txt`                      | Genomic HRD score and binary target                                                   |
-| [TCGA-DDR resource](https://gdc.cancer.gov/about-data/publications/PanCan-DDR-2018) (Knijnenburg et al., 2018)                    | `DDRscores.tsv`, `Samples.tsv`, `Scores.tsv` | Independent file-to-file concordance check (not an independent biological validation) |
-| [GDC clinical data](https://portal.gdc.cancer.gov/)                                                                               | `clinical.tsv`, `follow_up.tsv`                | Cohort description and potential platinum-response endpoint                           |
-| [GENCODE v36](https://www.gencodegenes.org/human/release_36.html)                                                                 | `gencode.v36.annotation.gtf`                     | Ensembl-to-gene-symbol annotation                                                     |
-| [MSigDB Hallmark v2026.1.Hs](https://data.broadinstitute.org/gsea-msigdb/msigdb/release/2026.1.Hs/)                               | `h.all.v2026.1.Hs.symbols.gmt`                   | Functional enrichment analysis                                                        |
+| Resource | Input file(s) | Purpose |
+| --- | --- | --- |
+| [UCSC Xena](https://xena.ucsc.edu/) / [GDC](https://portal.gdc.cancer.gov/) — TCGA-OV | `tcga-ov.star_counts.tsv` | Raw gene-level RNA-seq counts |
+| [Pan-Cancer HRD scores](https://gdc.cancer.gov/about-data/publications/panimmune) (Thorsson et al., 2018), available through Xena | `TCGA.HRD_withSampleID.txt` | Genomic HRD score and binary target |
+| [TCGA-DDR resource](https://gdc.cancer.gov/about-data/publications/PanCan-DDR-2018) (Knijnenburg et al., 2018) | `DDRscores.tsv`, `Samples.tsv`, `Scores.tsv` | File-to-file HRD score concordance assessment |
+| [GDC clinical data](https://portal.gdc.cancer.gov/) | `clinical.tsv`, `follow_up.tsv` | Clinical characteristics, treatment history and survival |
+| [GENCODE v36](https://www.gencodegenes.org/human/release_36.html) | `gencode.v36.annotation.gtf` | Ensembl-to-gene-symbol annotation |
+| [MSigDB Hallmark v2026.1.Hs](https://data.broadinstitute.org/gsea-msigdb/msigdb/release/2026.1.Hs/) | `h.all.v2026.1.Hs.symbols.gmt` | Functional enrichment analysis |
 
 ### HRD target definition
 
-The genomic scar score is the sum of three components: loss of heterozygosity (LOH), telomeric allelic imbalance (TAI) and large-scale state transitions (LST).
+The genomic scar score combines loss of heterozygosity (LOH), telomeric allelic imbalance (TAI) and large-scale state transitions (LST).
 
-**HRD score = LOH + TAI + LST**
+$$
+\mathrm{HRD\ score} = \mathrm{LOH} + \mathrm{TAI} + \mathrm{LST}
+$$
 
-- **HRD-positive (1):** score ≥ 42.
-- **HRD-negative (0):** score < 42.
+| Genomic HRD score | Classification | Label |
+| --- | --- | ---: |
+| Score ≥ 42 | HRD-positive | 1 |
+| Score < 42 | HRD-negative | 0 |
 
-This threshold is consistent with the approach used in IdentifiHR. The target is derived from genomic data, not from RNA-seq. It reflects accumulated genomic scars rather than a direct measurement of current HR repair activity. Clinical variables, HRD score components and mutation status are not predictive input features.
+This threshold is consistent with the approach used in IdentifiHR.
+
+The target is derived from genomic data independently of RNA-seq measurements. It reflects accumulated genomic scars and provides an indirect measure of HR deficiency.
+
+Clinical variables, genomic HRD score components and mutation status are excluded from the transcriptomic predictive models.
 
 ## 3. Analysis pipeline
 
-The following notebook sequence describes the planned workflow; filenames and individual modelling notebooks may evolve as the project progresses.
+### 3.1. Notebook overview
 
-| Notebook                                                               | Objective                                                                                                                     | Status                            |
-| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| **01 — Cohort preparation and exploratory HRD transcriptomics** | Data inspection, QC, gene annotation, HRD and clinical metadata assignment, AnnData export, PyDESeq2 and GSEA                 | Completed                         |
-| **02 — Preprocessing and splitting**                            | Stratified data partitioning, CPM/log transformation, training-specific gene filtering and feature selection, scaling         | Completed                         |
-| **03 — Supervised baselines**                                   | Elastic-net logistic regression and an RBF-kernel SVM, tuned and compared by cross-validation                                 | Completed                         |
-| **04 — Supervised MLP**                                         | Neural network training, regularization and hyperparameter tuning                                                             | In progress                       |
-| **05 — Unsupervised baseline**                                  | PCA + k-means on the 403 patients, comparison of the clusters with HRD status and grade                                       | Completed                         |
-| **06 — Autoencoder**                                            | Autoencoders and denoising autoencoders, clustering of the latent space, comparison with the PCA baseline                     | In progress                       |
-| *To be defined*                                                 | Final evaluation on the test set, interpretation of genes and pathways, exploratory platinum-response association             | Planned                           |
+| Notebook | Objective | Status |
+| --- | --- | --- |
+| **01 — Cohort preparation and exploratory HRD transcriptomics** | Data inspection, quality control, gene annotation, HRD and clinical metadata assignment, AnnData export, PyDESeq2 and GSEA | ✅ Completed |
+| **02 — Preprocessing and splitting** | Cohort restriction, stratified partitioning, normalization, gene filtering, feature selection and scaling | ✅ Completed |
+| **03 — Supervised baselines** | Elastic net logistic regression and RBF-SVM, hyperparameter selection and repeated cross-validation | ✅ Completed |
+| **04 — Supervised MLP classification** | Neural network development, regularization, hyperparameter tuning, sensitivity analyses and statistical comparison with baseline models | ✅ Completed |
+| **05 — Unsupervised baseline** | PCA and k-means clustering, comparison with HRD status and histological grade | ✅ Completed |
+| **06 — Autoencoder** | Standard and denoising autoencoders, reconstruction, robustness, latent space clustering and comparison with PCA | ✅ Completed |
+| **07 — Final evaluation and interpretation** | Held-out test evaluation, model comparison, gene importance, pathway enrichment and BRCA1/2 sensitivity analysis | 🔄 In progress |
+| **08 — Platinum sensitivity and survival** | Exploratory association between genomic or transcriptome-predicted HRD, platinum sensitivity and overall survival | 🔄 In progress |
 
-### Predictive modelling and validation strategy
+### 3.2. General workflow
 
-- Use RNA-seq expression only as model inputs; the genomic HRD class is the supervised target.
-- Plan a stratified 80/20 development/test split (322/81 patients in the G2 + G3 cohort) and five-fold stratified cross-validation within the development set.
-- Apply per-sample CPM normalization using total assigned counts before feature filtering, followed by `log2(CPM + 1)`; finalize filtering and feature-selection criteria during development.
-- Fit all data-dependent preprocessing steps (low-expression filters, feature selection, scaling and any dimensionality reduction) within each training fold, then apply them unchanged to its validation fold. Refit the selected pipeline on the development data before final test evaluation.
-- Compare models using identical patient partitions, with ROC-AUC as the proposed primary metric and average precision, balanced accuracy, F1-score and confusion matrices as complementary metrics. Assess uncertainty where possible.
-- Examine permutation-based feature importance using an appropriate held-out or validation set, and interpret the results without retuning models on the final test set.
+```mermaid
+flowchart TD
+    A["TCGA-OV RNA-seq, genomic HRD and clinical data"] --> B["NB01 — Cohort preparation and QC<br/>413 patients"]
+    B --> C["NB02 — Grade restriction and preprocessing<br/>403 patients"]
 
-> **Data leakage prevention:** Notebook 01's differential expression and GSEA use the full cohort. These exploratory results must not determine predictive gene selection, pathway-based features, model design, or hyperparameter tuning for the independent test evaluation. The exported AnnData matrix remains unfiltered and unnormalized for modelling.
+    C --> D["Supervised analysis"]
+    C --> E["Unsupervised analysis"]
 
-## 4. Current results : Notebook 01
+    D --> F["Development cohort<br/>322 patients"]
+    D --> G["Held-out test cohort<br/>81 patients"]
 
-### Cohort preparation and quality control
+    F --> H["NB03 — Elastic net and RBF-SVM"]
+    F --> I["NB04 — Multilayer perceptron"]
 
-| Metric                                                |                Result |
-| ----------------------------------------------------- | --------------------: |
-| Initial RNA-seq samples                               |                   434 |
-| Ensembl features                                      |                60,660 |
-| Primary tumor samples                                 |                   427 |
-| Unique patients with a primary tumor                  |                   426 |
-| Patients with matched genomic HRD scores              |         **413** |
-| HRD-positive                                          | **224 (54.2%)** |
-| HRD-negative                                          | **189 (45.8%)** |
-| Unique gene-symbol features after aggregation         |                59,427 |
-| Features detected at least once in the matched cohort |                56,758 |
+    H --> J["NB07 — Final evaluation and interpretation"]
+    I --> J
+    G --> J
 
-Only primary tumors were retained (TCGA sample code `01`), with one sample per patient. Five potential QC outliers were identified using the 1.5 × IQR rule but were not excluded solely on this basis. All versioned Ensembl IDs were mapped to GENCODE v36 gene symbols, and raw counts were summed for identical symbols with per-sample count conservation verified.
+    E --> K["NB05 — PCA and k-means"]
+    E --> L["NB06 — Autoencoders"]
 
-Xena increased the matched cohort from 173 to 413 patients. All 173 overlapping DDR/Xena HRD scores were identical. Final QC metrics were recalculated after annotation, aggregation and cohort matching; zero-count percentages use the 56,758 features detected in at least one matched patient as their denominator.
+    K --> M["Comparison of transcriptomic structure"]
+    L --> M
 
-### Exploratory differential expression and enrichment
+    J --> N["NB08 — Platinum sensitivity and survival"]
 
-PyDESeq2 was applied to the original Ensembl-level raw counts to avoid pooling distinct loci with shared symbols. An exploratory filter (at least 10 counts in at least 20% of patients) retained 26,743 features. The design compared HRD-positive versus HRD-negative tumors (`~ HRD_group`).
+    style B fill:#E9E3EF,stroke:#79528E,color:#45275F
+    style C fill:#E9E3EF,stroke:#79528E,color:#45275F
+    style H fill:#DCE8F5,stroke:#476A94,color:#294461
+    style I fill:#E9DDF2,stroke:#79528E,color:#45275F
+    style K fill:#DDF1EC,stroke:#398878,color:#225B50
+    style L fill:#F5DFEB,stroke:#B85C8E,color:#78395C
+    style J fill:#F5E9D7,stroke:#A47B45,color:#654A27
+    style N fill:#F5E9D7,stroke:#A47B45,color:#654A27
+```
 
-| Differential expression result                             | Features |
-| ---------------------------------------------------------- | -------: |
-| Features tested                                            |   26,743 |
-| FDR < 0.05                                                 |    8,127 |
-| FDR < 0.05 and absolute log2 fold change ≥ log2(1.5)      |    1,283 |
-| Higher expression in HRD-positive tumors (both thresholds) |      346 |
-| Higher expression in HRD-negative tumors (both thresholds) |      937 |
+### 3.3. Supervised modelling and validation strategy
 
-Preranked GSEA used 26,645 unambiguous gene symbols ranked by the signed Wald statistic, the 50 MSigDB Hallmark gene sets and 10,000 permutations (seed 28).
+- RNA-seq expression profiles are used as model inputs and genomic HRD status as the classification target.
+- A stratified 80/20 split separates the development and held-out test cohorts.
+- Five-fold stratified cross-validation is used for model development and hyperparameter selection.
+- CPM normalization is performed independently for each sample using total assigned counts before feature filtering, followed by `log2(CPM + 1)` transformation.
+- Low-expression filtering, feature selection and standardization are fitted exclusively on the training patients of each fold.
+- Two feature-selection strategies are investigated, based on expression variance (option A) and differential expression using an F-test (option B).
+- Hyperparameter selection follows the one-standard-error rule to favour parsimonious configurations with competitive predictive performance.
+- Selected models are compared using five-fold cross-validation repeated five times, yielding 25 paired evaluations.
+- ROC-AUC differences are assessed using corrected paired t-tests accounting for overlap between training sets, with Holm correction for multiple comparisons.
+- Selected pipelines are refitted on the complete development cohort before final evaluation.
 
-- 25 pathways were significantly enriched toward HRD-positive tumors (FDR < 0.05); none met this threshold in the HRD-negative direction.
-- Prominent signals included oxidative phosphorylation, immune/inflammatory responses and proliferation-related pathways. DNA repair, E2F targets and G2M checkpoint were also significantly enriched.
+The primary evaluation metric is **ROC-AUC**. Complementary metrics include average precision, balanced accuracy, F1-score, sensitivity, specificity and confusion matrices.
 
-These results suggest distributed HRD-associated transcriptional differences, motivating multivariate modelling. They do not establish causality, functional DNA repair activity or predictive accuracy. The differential expression model is unadjusted for clinical and technical covariates.
+### 3.4. Unsupervised modelling strategy
 
-### Clinical data availability
+The unsupervised analysis investigates whether HRD-associated transcriptional differences emerge without access to genomic HRD labels.
 
-The current cohort includes 356 grade G3 tumors (86.2%) and 47 G2 tumors, other or missing grade annotations are also present. Notebook 02 keeps the G2 and G3 tumours (403 patients) and removes 6 GX, 2 borderline (GB) and 2 without grade; 43/43 G2 and 320/322 G3 patients with a drug recorded received platinum. Age also differs descriptively between groups (median 56.7 years for HRD-positive vs. 63.2 for HRD-negative patients), motivating investigation of potential confounding.
+- Selection of the 2,000 most variable genes using preprocessing option A.
+- Linear dimensionality reduction using principal component analysis (PCA).
+- Nonlinear dimensionality reduction using standard autoencoders (AE) and denoising autoencoders (DAE).
+- Reconstruction assessment on a dedicated training/validation split.
+- Comparison of reconstruction performance at matched dimensionality.
+- K-means clustering of standardized representations.
+- Evaluation of cluster separation, reproducibility and stability.
+- Assessment of agreement with genomic HRD status and histological grade using the adjusted Rand index (ARI).
+- Quantification of HRD-associated expression dispersion before dimensionality reduction.
 
-A platinum agent is documented for 372 patients; 197 have both a recorded platinum treatment end date and a recurrence date, while only 18 have a documented platinum treatment outcome. These are availability counts, not a validated clinical analysis cohort. Treatment lines, chronology, endpoint definitions and censoring must be checked before interpreting associations.
+The full cohort of 403 patients is used for descriptive clustering after model selection and refitting.
 
-## 4b. Current results : Notebook 02
+### 3.5. Final evaluation and clinical interpretation
 
-| Step | Result |
+The final supervised evaluation is designed to assess the generalisation of the three frozen classifiers on the 81 held-out patients.
+
+The evaluation plan includes:
+
+- ROC-AUC as the primary endpoint.
+- Bootstrap confidence intervals for performance estimates and paired differences.
+- Paired DeLong tests comparing the MLP with both conventional classifiers, followed by Holm correction.
+- Fixed classification thresholds of 0.5 for elastic net and MLP probabilities, and 0 for the SVM decision function.
+- Gene importance and pathway analyses restricted to development data.
+- Sensitivity analyses excluding BRCA1 and BRCA2 expression.
+
+The clinical analysis investigates the association of genomic and RNA-predicted HRD with platinum sensitivity and overall survival. Out-of-fold predictions from the development cohort and held-out predictions from the test cohort are distinguished throughout the analysis.
+
+> **Data leakage prevention**
+>
+> Differential expression and GSEA in Notebook 01 are exploratory analyses performed on the complete matched cohort. Their results are excluded from predictive feature selection, model design and hyperparameter tuning.
+>
+> All supervised preprocessing steps that depend on the patient population are fitted within training folds. The independent test partition is reserved for the final evaluation of frozen classifiers.
+>
+> The unsupervised analyses performed on all 403 patients are descriptive and do not determine supervised modelling choices.
+
+## 4. Current results
+
+### 4.1. Cohort preparation and quality control — NB01
+
+| Metric | Result |
 | --- | ---: |
-| Train / test split (stratified on HRD, seed 42) | 322 / 81 patients (G2 + G3 cohort), 54.3 % HRD-positive in both |
-| Cross-validation | 5 stratified folds of 64 or 65 training patients |
-| Normalization | log2(CPM + 1), patient by patient |
-| Expression filter (CPM ≥ 1 in ≥ 20 % of training patients) | 18,059 of 59,427 genes |
-| Pre-filtering options | A: most variable genes; B: most differential genes (F-test); 140 genes in common at k = 2,000 |
+| Initial RNA-seq samples | 434 |
+| Ensembl features | 60,660 |
+| Primary tumour samples | 427 |
+| Unique patients with a primary tumour | 426 |
+| Patients with matched genomic HRD scores | **413** |
+| HRD-positive | 224 (54.2%) |
+| HRD-negative | 189 (45.8%) |
+| Unique gene-symbol features after aggregation | 59,427 |
+| Features detected at least once in the matched cohort | 56,758 |
 
-Sequencing depth does not differ between HRD groups (Mann-Whitney p = 0.63). On a PCA of the training patients, HRD is associated with PC3 (weakly with PC1) without separating the groups, age is the clinical factor most linked to the transcriptome (PC2, PC3) and stage is linked to PC4. The filter, pre-filtering and z-score are refitted inside every cross-validation fold with a scikit-learn `Pipeline` (`01_scripts/preprocessing.py`).
+Only primary tumours were retained (TCGA sample code `01`), with one sample per patient.
+
+Five potential quality-control outliers were identified using the 1.5 × IQR rule. These samples were retained because the statistical criterion alone was insufficient to establish technical failure.
+
+All versioned Ensembl identifiers were mapped to GENCODE v36 gene symbols. Raw counts associated with identical symbols were summed, and count conservation was verified for each sample.
+
+The use of Xena increased the matched cohort from 173 to 413 patients. All 173 overlapping DDR/Xena genomic HRD scores were identical.
+
+Final quality-control metrics were recalculated after annotation, aggregation and cohort matching.
+
+#### Exploratory differential expression
+
+PyDESeq2 was applied to the original Ensembl-level raw counts to avoid pooling distinct loci associated with identical gene symbols.
+
+An exploratory expression filter requiring at least 10 counts in at least 20% of patients retained 26,743 features. The design compared HRD-positive and HRD-negative tumours using `~ HRD_group`.
+
+| Differential expression result | Features |
+| --- | ---: |
+| Features tested | 26,743 |
+| FDR < 0.05 | 8,127 |
+| FDR < 0.05 and absolute log2 fold change ≥ log2(1.5) | **1,283** |
+| Higher expression in HRD-positive tumours | 346 |
+| Higher expression in HRD-negative tumours | 937 |
+
+#### Functional enrichment
+
+Preranked GSEA was performed using 26,645 unambiguous gene symbols ranked by the signed Wald statistic, the 50 MSigDB Hallmark gene sets and 10,000 permutations (seed 28).
+
+- 25 pathways were significantly enriched towards HRD-positive tumours (FDR < 0.05).
+- No pathway reached this threshold in the HRD-negative direction.
+- Prominent signals included oxidative phosphorylation, immune and inflammatory responses, and proliferation-related pathways.
+- DNA repair, E2F targets and G2M checkpoint were also significantly enriched.
+
+**These results support the presence of distributed HRD-associated transcriptional differences.** Their interpretation remains exploratory because the differential expression model was unadjusted for clinical and technical covariates.
+
+#### Clinical data availability
+
+Among the 413 patients, 356 tumours were classified as G3 and 47 as G2. Six GX tumours, two borderline tumours and two patients without recorded grade were excluded in Notebook 02.
+
+Patients with HRD-positive tumours were descriptively younger than those with HRD-negative tumours in the initial matched cohort (median age of 56.7 versus 63.2 years), motivating further investigation of potential clinical confounding.
+
+A platinum agent was documented for 372 patients. Only 18 patients had a directly recorded platinum treatment outcome, motivating the reconstruction of an exploratory clinical endpoint from treatment and follow-up dates in Notebook 08.
+
+### 4.2. Preprocessing and data splitting — NB02
+
+The modelling cohort comprises **403 patients**, including 219 HRD-positive and 184 HRD-negative tumours.
+
+| Partition | HRD-positive | HRD-negative | Total |
+| --- | ---: | ---: | ---: |
+| Development cohort | 175 | 147 | 322 |
+| Held-out test cohort | 44 | 37 | 81 |
+| **Total** | **219** | **184** | **403** |
+
+| Preprocessing step | Result |
+| --- | --- |
+| Stratified train/test split | 80/20, seed 42 |
+| HRD-positive proportion | 54.3% in both partitions |
+| Cross-validation | Five stratified folds of 64 or 65 validation patients |
+| Normalization | `log2(CPM + 1)` |
+| Expression filter | CPM ≥ 1 in at least 20% of training patients |
+| Genes retained on the development cohort | 18,059 of 59,427 |
+| Option A | Most variable genes |
+| Option B | Most differentially expressed genes using an F-test |
+| Overlap between options at 2,000 genes | 140 genes |
+
+Sequencing depth did not differ significantly between HRD groups (Mann–Whitney p = 0.63).
+
+In the exploratory PCA of development patients, HRD status was associated with PC3 and more weakly with PC1, without clear separation between groups. Age was associated with PC2 and PC3, while stage was associated with PC4.
+
+Expression filtering, gene selection and standardization are implemented within scikit-learn pipelines in `01_scripts/preprocessing.py`.
+
+### 4.3. Supervised baseline models — NB03
+
+Two conventional classifiers were investigated to establish linear and nonlinear reference models.
+
+| Parameter | Elastic net | RBF-SVM |
+| --- | --- | --- |
+| Feature selection | Option B | Option B |
+| Number of genes | 5,000 | 5,000 |
+| Regularization parameter C | 0.03 | 10 |
+| L1 ratio | 0.2 | — |
+| Gamma factor | — | 0.1 |
+| Model selection | One-standard-error rule | One-standard-error rule |
+
+Both models achieved substantial discrimination of genomic HRD status within the development cohort.
+
+The RBF-SVM achieved the highest mean cross-validated ROC-AUC, suggesting that nonlinear relationships may contribute to prediction in this dataset.
+
+The elastic net retained 420 non-zero coefficients in its final fitted model, providing a complementary framework for biological interpretation.
+
+### 4.4. Supervised multilayer perceptron — NB04
+
+#### Architecture and model selection
+
+Sixteen MLP configurations were evaluated using the same five cross-validation folds.
+
+The experimental design investigated network depth and width, dropout, L2 regularization, learning rate and selected combinations of these hyperparameters.
+
+| Hyperparameter | Investigated values |
+| --- | --- |
+| Hidden layers | 16, 32, 32–16, 64–32, 128–32 |
+| Dropout | 0, 0.3, 0.5 |
+| L2 regularization | 0, 0.0001, 0.001, 0.01, 0.03 |
+| Learning rate | 0.0003, 0.001, 0.003 |
+| Hidden activation | ReLU |
+| Output activation | Sigmoid |
+| Optimizer | Adam |
+| Loss function | Binary cross-entropy |
+| Batch size | 32 |
+| Maximum epochs | 150 |
+| Early stopping patience | 15 epochs |
+
+An internal stratified validation subset was used within each training fold to determine the training duration. The model was subsequently refitted on the complete training fold for the selected number of epochs.
+
+The highest mean tuning ROC-AUC was achieved by M16 (0.8581). Four configurations met the one-standard-error eligibility threshold of 0.8420.
+
+**M14 was selected as the most compact eligible configuration.**
+
+| Selected parameter | M14 |
+| --- | ---: |
+| Input genes | 500 |
+| Hidden layers | 1 |
+| Hidden units | 16 |
+| Dropout | 0.5 |
+| L2 regularization | 0.01 |
+| Learning rate | 0.001 |
+| Trainable parameters | 8,033 |
+| Mean tuning ROC-AUC | 0.8504 |
+| Final training duration | 23 epochs |
+
+The final MLP was refitted on all 322 development patients.
+
+#### Comparison with conventional classifiers
+
+Performance was assessed using five-fold stratified cross-validation repeated five times.
+
+| Model | Input genes | Mean ROC-AUC ± SD |
+| --- | ---: | ---: |
+| Elastic net | 5,000 | 0.8584 ± 0.0415 |
+| **RBF-SVM** | **5,000** | **0.8881 ± 0.0355** |
+| MLP (M14) | 500 | 0.8576 ± 0.0417 |
+
+Paired ROC-AUC differences were assessed using the corrected resampled t-test, followed by Holm correction for the two comparisons.
+
+| Comparison | Mean ΔROC-AUC | Corrected 95% CI | Holm-adjusted p-value |
+| --- | ---: | ---: | ---: |
+| MLP − Elastic net | −0.0007 | [−0.0302, 0.0288] | 0.9601 |
+| MLP − RBF-SVM | −0.0304 | [−0.0550, −0.0059] | **0.0343** |
+
+**No improvement in HRD prediction was demonstrated with the compact MLP.** Its mean ROC-AUC was significantly lower than that of the RBF-SVM in repeated cross-validation. No significant difference was detected relative to elastic net, although statistical equivalence was not established.
+
+#### Complementary experiments
+
+Additional analyses were conducted to investigate the factors influencing MLP performance.
+
+| Experiment | Main finding |
+| --- | --- |
+| Reproducibility across training runs | Limited variation across the investigated random initializations |
+| Number of input genes | No significant improvement with 2,000 or 5,000 genes compared with 500 genes |
+| Training cohort size | Mean validation ROC-AUC increased from 0.756 to 0.849 between 60 and 250 training patients |
+| Contribution of hidden layers | Higher performance than the untuned Keras logistic classifier, with limitations related to regularization and tuning |
+| Shared classification errors | 39 patients were misclassified by all three models |
+| Distance to the HRD threshold | Median absolute distance of 8 points for shared errors versus 18 points for consistently correct predictions |
+
+Learning curves were investigated separately across repeated model initializations and repeated patient samples. Their general trend was subsequently assessed across the five validation folds.
+
+Near-perfect training discrimination and lower validation performance indicated a risk of overfitting. Increasing the training sample size improved validation performance across all five folds.
+
+Increasing the input size to 2,000 or 5,000 genes improved mean ROC-AUC by only 0.0039 and 0.0036, respectively (both Holm-adjusted p = 1.0000).
+
+These findings support the retention of the compact 500-gene configuration.
+
+> **Interpretation of supervised results**
+>
+> Hyperparameter selection and model comparison were performed within the same development cohort. Corrected statistical tests account for dependence between cross-validation folds, while potential selection bias remains.
+>
+> Generalisation performance will be assessed separately on the held-out test cohort in Notebook 07.
+
+### 4.5. Unsupervised PCA and clustering — NB05
+
+Principal component analysis was performed using the 2,000 most variable genes selected independently of HRD status.
+
+K-means clustering was applied to standardized principal component representations. Several numbers of components and clusters were investigated.
+
+Cluster structure was assessed using silhouette scores and inertia. Agreement with genomic HRD status and histological grade was quantified using the adjusted Rand index.
+
+The main findings were:
+
+- No clear separation of HRD-positive and HRD-negative tumours in the leading principal components.
+- Limited agreement between unsupervised clusters and genomic HRD status.
+- Limited separation according to histological grade.
+
+**HRD-associated transcriptional differences did not appear to dominate the principal directions of expression variation.**
+
+These results motivated the investigation of nonlinear representations using autoencoders.
+
+### 4.6. Standard and denoising autoencoders - NB06
+
+#### Experimental design
+
+Standard autoencoders (AE) and denoising autoencoders (DAE) were investigated to determine whether nonlinear dimensionality reduction could recover transcriptomic structure associated with HRD.
+
+Reconstruction performance was assessed before biological annotations were examined.
+
+| Hyperparameter | Investigated values |
+| --- | --- |
+| Input genes | 2,000 most variable genes |
+| Encoder architectures | 128–64, 128–64–32, 256–128–64–32 |
+| Decoder architecture | Symmetric decoder |
+| Latent dimensions | 2, 4, 8, 16, 24, 32 |
+| Gaussian training noise SD | 0, 0.1, 0.2, 0.5, 1.0 |
+| Hidden activation | ReLU |
+| Latent and output activation | Linear |
+| Optimizer | Adam |
+| Learning rate | 0.001 |
+| L2 regularization | 0.0001 |
+| Loss function | Mean squared error |
+| Batch size | 32 |
+| Maximum epochs | 400 |
+| Early stopping patience | 40 epochs |
+| Training seeds | 28, 123, 456 |
+
+An interactive representation of the investigated architectures is available in [`01_scripts/NB06_architectures.html`](01_scripts/NB06_architectures.html).
+
+A separate 80/20 training and validation split was used for reconstruction assessment. Preprocessing was fitted exclusively on the 322 training profiles and applied to the 81 validation profiles.
+
+This split was specific to the unsupervised reconstruction experiment.
+
+#### Architecture comparison
+
+Three architectures were compared across six latent dimensions and three random initializations without added noise.
+
+| Encoder architecture | Mean validation MSE |
+| --- | ---: |
+| **128–64** | **0.7151** |
+| 128–64–32 | 0.7414 |
+| 256–128–64–32 | 0.7568 |
+
+The original 128-64 encoder was retained based on its lowest average validation MSE.
+
+A total of 126 distinct development fits were performed across the architecture screening and noise experiments, including configurations reused between experiments.
+
+Training and validation curves were examined to assess convergence and overfitting. The lowest validation MSE was reached between epochs 6 and 94, with a median of 33 epochs.
+
+#### Reconstruction performance
+
+| Model | Latent dimension | Training noise SD | Validation MSE |
+| --- | ---: | ---: | ---: |
+| Training-mean reference | — | — | 0.9729 |
+| Standard AE | 32 | 0 | 0.6645 ± 0.0031 |
+| Best DAE | 32 | 1.0 | 0.6588 ± 0.0012 |
+| PCA | 32 | — | **0.4963** |
+
+The best DAE reduced reconstruction error by approximately 32% relative to the training-mean reference.
+
+However, PCA achieved a lower validation MSE in **29 of the 30 matched comparisons**.
+
+The additional improvement associated with denoising was limited under the investigated settings.
+
+#### Latent space structure and biological agreement
+
+After reconstruction assessment, autoencoders were refitted on the complete cohort of 403 patients using their previously selected training durations.
+
+K-means clustering was performed on the standardized latent representations and compared with PCA at matched dimensionality.
+
+| Analysis | Main finding |
+| --- | --- |
+| Cluster separation | Higher mean silhouette scores for autoencoders at all six matched dimensions |
+| Agreement with HRD status | Mean ARI between 0.013 and 0.038 at k = 2 |
+| Agreement with grade | Mean ARI between -0.009 and 0.012 at k = 2 |
+| Patient resampling stability | Median pairwise ARI of 0.124 for the illustrative two-dimensional DAE |
+| HRD-associated expression dispersion | 0.9134%, adjusted p = 0.002 |
+| Grade-associated expression dispersion | 0.3379%, adjusted p = 0.071 |
+
+Although 85 of 105 HRD association tests reached statistical significance after multiple testing correction, agreement between clusters and HRD status remained weak. These comparisons involved the same patients and cannot be considered independent replications.
+
+Before dimensionality reduction, differences between HRD group centroids accounted for less than 1% of total expression dispersion in the selected gene space.
+
+**The autoencoders improved geometric cluster separation without providing a consistent advantage over PCA in recovering HRD-associated patient groups.**
+
+### 4.7. Final evaluation and biological interpretation — NB07
+
+The three selected supervised classifiers are retained for final evaluation on the 81 held-out patients.
+
+| Model | Input genes | Classification threshold |
+| --- | ---: | ---: |
+| Elastic net | 5,000 | 0.5 |
+| RBF-SVM | 5,000 | 0.0 (decision function) |
+| MLP (M14) | 500 | 0.5 |
+
+The planned analyses include:
+
+- Held-out performance estimates with 95% bootstrap confidence intervals.
+- ROC and precision-recall curves.
+- Confusion matrices and classification metrics.
+- Paired DeLong tests with Holm correction.
+- Comparison of cross-validation and held-out performance.
+- Model-specific gene importance and agreement between classifiers.
+- Functional enrichment of predictive genes.
+- Sensitivity analyses excluding BRCA1 and BRCA2.
+- Assessment of potential clinical confounding.
+
+Biological interpretation and model sensitivity analyses are restricted to development data.
+
+**Status — In progress. Final held-out results are not reported in this version.**
+
+### 4.8. Platinum sensitivity and overall survival — NB08
+
+The clinical analysis investigates whether transcriptome-predicted HRD retains associations with clinical outcomes observed for genomic HRD.
+
+The RBF-SVM is proposed as the primary transcriptomic classifier based on its development performance. Elastic net and MLP predictions provide complementary comparisons.
+
+The planned analyses include:
+
+- Reconstruction of first-line platinum treatment from clinical records.
+- Classification of platinum response using a six-month interval and documented recurrence or progression.
+- Sensitivity analysis using recurrence alone.
+- Comparison of genomic and transcriptome-predicted HRD on the same eligible patients.
+- Unadjusted and adjusted logistic regression.
+- Kaplan–Meier survival analysis and Cox proportional hazards models.
+- Assessment of proportional hazards assumptions.
+- Exploratory analysis of patients with discordant genomic and predicted HRD statuses.
+
+Clinical covariates include age, FIGO stage and residual disease where available.
+
+**Status - In progress. Clinical endpoint reconstruction and eligibility criteria remain under validation.**
+
+### 4.9. Overall interpretation
+
+The supervised and unsupervised analyses provide complementary findings.
+
+- **Genomic HRD is associated with a detectable transcriptomic signature.** Conventional supervised classifiers achieved substantial discrimination within the development cohort.
+- **The compact MLP did not outperform the conventional classifiers.** The highest mean cross-validated ROC-AUC was obtained with the RBF-SVM.
+- **HRD did not appear to represent a major axis of transcriptomic variation.** Agreement with unsupervised patient groups remained weak, and HRD-associated differences between group centroids accounted for less than 1% of dispersion in the selected gene space.
+- **Nonlinear dimensionality reduction provided no consistent advantage in recovering HRD-associated structure.** Improved geometric separation did not translate into stronger biological agreement.
+
+These findings are consistent with a distributed transcriptomic signal that can be exploited through supervised learning despite its limited contribution to overall expression variation.
+
+Independent assessment on the held-out patients and exploratory clinical interpretation constitute the remaining stages of the project.
 
 ## 5. Repository structure
 
@@ -134,103 +532,307 @@ The project follows the folder structure recommended by the course.
 ```text
 .
 ├── README.md
-├── requirements.txt                 # packages and exact versions (uv / pip)
-├── environment.yml                  # same environment for conda
+├── requirements.txt
+├── environment.yml
 ├── .gitignore
-├── 01_scripts/                      # functions imported by the notebooks
-│   ├── preprocessing.py             # loading, log2 CPM, split, folds, preprocessing pipeline
-│   ├── models.py                    # models and tuning (notebook 03)
-│   ├── clustering.py                # PCA, k-means and comparison with HRD and grade (notebooks 05, 06)
-│   ├── autoencoder.py               # autoencoder models (notebook 06)
-│   ├── plots.py                     # figure helpers (notebooks 02, 03, 05)
-│   └── utils_figures.py             # shared plotting style and palette
+│
+├── 01_scripts/
+│   ├── preprocessing.py
+│   ├── models.py
+│   ├── mlp.py
+│   ├── clustering.py
+│   ├── autoencoder.py
+│   ├── NB06_architectures.html
+│   ├── plots.py
+│   └── utils_figures.py
+│
 ├── 02_data/
-│   ├── raw/                         # downloaded source files, never modified
-│   └── processed/                   # generated cohort and analysis files
-├── 03_notebooks/                    # notebooks 01 to 06, run in numbered order
-├── 04_results/                      # tables and models, one subfolder per notebook
-│                                    # (splits/, supervised_baselines/, pca_clustering/, autoencoder/)
-├── 05_figures/                      # figures, one subfolder per notebook
-└── 06_report/                       # report and slides
+│   ├── raw/
+│   └── processed/
+│
+├── 03_notebooks/
+│   ├── 01_Cohort_Preparation_and_Exploratory_HRD.ipynb
+│   ├── 02_Preprocessing_Splitting.ipynb
+│   ├── 03_Supervised_Baselines.ipynb
+│   ├── 04_MLP_Classification.ipynb
+│   ├── 05_Unsupervised_Baseline.ipynb
+│   └── 06_Autoencoder.ipynb
+│
+├── 04_results/
+│   ├── splits/
+│   ├── supervised_baselines/
+│   ├── mlp/
+│   ├── pca_clustering/
+│   └── autoencoder/
+│
+├── 05_figures/
+│
+└── 06_report/
 ```
 
-### Main generated files
+The final evaluation and clinical analysis extend this structure with `07_Final_Evaluation.ipynb`, `08_Platinum_Survival.ipynb`, `evaluation.py` and `platinum.py`.
 
-| File                                                             | Location               | Description                                  |
-| ---------------------------------------------------------------- | ---------------------- | -------------------------------------------- |
-| `tcga_ov_hrd.h5ad`                                             | `02_data/processed/` | Main raw count dataset for modelling         |
-| `gene_mapping.csv`                                             | `02_data/processed/` | Ensembl-to-gene-symbol mapping               |
-| `cohort_metadata.csv`                                          | `02_data/processed/` | Aligned patient metadata and final QC        |
-| `cohort_table.csv`                                             | `02_data/processed/` | Descriptive cohort characteristics (Table 1) |
-| `expression_ensembl_raw.csv.gz`                                | `02_data/processed/` | Original matched Ensembl counts              |
-| `treatments.csv`, `followup.csv`                             | `02_data/processed/` | Longitudinal clinical records                |
-| `DE_HRD_PyDESeq2_all_genes.csv`, `DE_HRD_PyDESeq2_top20.csv` | `02_data/processed/` | Exploratory differential expression results  |
-| `HRD_Hallmark_GSEA.csv`                                        | `04_results/`        | Hallmark enrichment results                  |
+### 5.1. Python scripts
 
-The AnnData object contains `adata.X` (413 × 59,427 raw counts), `adata.obs` (patient IDs, HRD labels, clinical variables and QC metrics), `adata.var` (gene symbols) and `adata.uns` (dataset provenance, HRD threshold and QC denominator).
+| Script | Description |
+| --- | --- |
+| `preprocessing.py` | Cohort loading, normalization, partitioning and preprocessing pipelines |
+| `models.py` | Conventional classifiers, hyperparameter tuning, performance metrics and corrected statistical tests |
+| `mlp.py` | MLP construction, early stopping, cross-validation, sensitivity analyses, final refitting and figures |
+| `clustering.py` | PCA, k-means, cluster quality and biological agreement |
+| `autoencoder.py` | AE/DAE construction, training, reconstruction, robustness, stability and figures |
+| `NB06_architectures.html` | Interactive visualization of autoencoder architectures |
+| `plots.py` | Shared visualization functions for preprocessing and baseline analyses |
+| `utils_figures.py` | Shared graphical theme and colour palette |
+| `evaluation.py` | Final supervised evaluation and model interpretation |
+| `platinum.py` | Platinum endpoint reconstruction and survival analysis |
+
+### 5.2. Main generated files
+
+#### Cohort and preprocessing
+
+| File | Location | Description |
+| --- | --- | --- |
+| `tcga_ov_hrd.h5ad` | `02_data/processed/` | Raw count dataset for modelling |
+| `gene_mapping.csv` | `02_data/processed/` | Ensembl-to-gene-symbol mapping |
+| `cohort_metadata.csv` | `02_data/processed/` | Aligned patient metadata and QC |
+| `cohort_table.csv` | `02_data/processed/` | Descriptive cohort characteristics |
+| `expression_ensembl_raw.csv.gz` | `02_data/processed/` | Original matched Ensembl counts |
+| `treatments.csv`, `followup.csv` | `02_data/processed/` | Longitudinal clinical records |
+| `DE_HRD_PyDESeq2_all_genes.csv` | `02_data/processed/` | Differential expression results |
+| `HRD_Hallmark_GSEA.csv` | `04_results/` | Hallmark enrichment results |
+| `train_test_split.csv` | `04_results/splits/` | Shared supervised partition |
+| `cv_folds.csv` | `04_results/splits/` | Shared cross-validation folds |
+
+The AnnData object contains:
+
+- `adata.X` : 413 × 59,427 raw counts.
+- `adata.obs` : patient identifiers, genomic HRD labels, clinical variables and QC metrics.
+- `adata.var` : gene symbols.
+- `adata.uns` : dataset provenance, HRD threshold and QC denominator.
+
+#### Supervised models
+
+| File | Description |
+| --- | --- |
+| `baseline_cv_scores.csv` | Baseline five-fold cross-validation results |
+| `baseline_repeated_cv_scores.csv` | Repeated cross-validation results |
+| `baseline_oof_predictions.csv` | Out-of-fold baseline predictions |
+| `elasticnet_pipeline.joblib` | Final elastic net pipeline |
+| `svm_rbf_pipeline.joblib` | Final RBF-SVM pipeline |
+| `mlp_grid_search.csv` | MLP hyperparameter tuning summary |
+| `mlp_best_config.json` | Selected MLP configuration |
+| `mlp_repeated_cv_scores.csv` | Repeated MLP cross-validation results |
+| `mlp_corrected_ttest.csv` | Corrected paired statistical comparisons |
+| `mlp_oof_predictions.csv` | Out-of-fold MLP predictions |
+| `mlp_distance_summary.csv` | Classification errors and distance to the HRD threshold |
+| `mlp_preprocessing.joblib` | Final MLP preprocessing pipeline |
+| `mlp_model.keras` | Final trained M14 network |
+
+#### Unsupervised models
+
+The PCA and autoencoder result directories contain preprocessing settings, selected genes, reconstruction metrics, training histories, latent representations, clustering results, stability analyses and statistical comparisons.
+
+Large model checkpoints and intermediate training files may require local regeneration.
 
 ## 6. Installation and reproducibility
 
-The environment is created with [uv](https://docs.astral.sh/uv/). `requirements.txt` lists the packages with their exact versions; `environment.yml` installs the same packages with conda (it only sets up Python and pip, then reads `requirements.txt`).
-
-From the repository root:
+### 6.1. Clone the repository
 
 ```bash
-# with uv
-uv venv --python 3.13 .venv
-source .venv/bin/activate            # macOS / Linux
-uv pip install -r requirements.txt
-
-# or with conda
-conda env create -f environment.yml
-conda activate tcga-ov-hrd
+git clone https://github.com/mariamhcn/UM5BIP12_Project.git
+cd UM5BIP12_Project
 ```
 
-TensorFlow and Keras (notebooks 04 and 06) are included in `requirements.txt`; after adding a package, update the file (`uv pip freeze > requirements.txt`). PyDESeq2 is run with one CPU in Notebook 01 to avoid multiprocessing serialization issues. All random steps use the seed 42.
+### 6.2. Create the environment
 
-### Running Notebook 01
+The project environment can be installed using [uv](https://docs.astral.sh/uv/) or conda.
 
-1. Obtain the input files from the sources in Section 2 and place them in `02_data/raw/` using the exact names listed. Decompress the GENCODE GTF to `gencode.v36.annotation.gtf`.
-2. Place the DDR files inside `02_data/raw/TCGA_DDR_Data_Resources/` and the clinical files in a single `clinical.project-tcga-ov.*` subdirectory of `02_data/raw/`.
-3. Open `03_notebooks/01_Cohort_Preparation_and_Exploratory_HRD.ipynb` in VS Code or Jupyter, select the project's Python environment and run the cells in order. The notebooks expect their working directory to be `03_notebooks/`.
-4. Ensure that `04_results/` exists before running GSEA. The notebook creates the processed-data and figure directories.
-5. Reuse the exported `.h5ad` in Notebook 02; do not rerun differential expression to prepare model input features.
-6. Then run `02_Preprocessing_Splitting.ipynb` (about 1 minute), which writes the split and folds to `04_results/splits/`, then `03_Supervised_Baselines.ipynb` and `05_Unsupervised_Baseline.ipynb`.
+`requirements.txt` contains the Python dependencies. The `environment.yml` file provides the corresponding conda environment specification.
 
-To inspect the exported dataset from the repository root:
+
+```bash
+uv venv --python 3.13 .venv
+
+source .venv/bin/activate
+
+uv pip install -r requirements.txt
+```
+
+
+The deep learning notebooks were also executed using Python 3.11. Environment summaries are recorded in the corresponding notebooks to support reproducibility.
+
+The main dependencies include:
+
+| Package | Purpose |
+| --- | --- |
+| NumPy, pandas | Data manipulation and numerical computation |
+| AnnData | Storage of expression matrices and metadata |
+| SciPy, statsmodels | Statistical analyses |
+| scikit-learn | Preprocessing, classification, PCA and clustering |
+| TensorFlow, Keras | MLP and autoencoder implementation |
+| PyDESeq2 | Differential expression analysis |
+| GSEApy | Functional enrichment |
+| Matplotlib, Seaborn | Data visualization |
+| Joblib | Pipeline serialization |
+
+### 6.3. Data preparation
+
+1. Obtain the input files listed in Section 2.
+2. Place the original files in `02_data/raw/`.
+3. Decompress the GENCODE annotation to `gencode.v36.annotation.gtf`.
+4. Place the DDR files inside `02_data/raw/TCGA_DDR_Data_Resources/`.
+5. Place the clinical files in a single `clinical.project-tcga-ov.*` subdirectory of `02_data/raw/`.
+6. Ensure that the project paths defined in the notebook setup cells match the repository structure.
+
+Raw source files should remain unchanged.
+
+### 6.4. Running the notebooks
+
+Open the notebooks in VS Code or Jupyter using the project environment.
+
+The notebooks expect their working directory to be `03_notebooks/`.
+
+| Execution order | Requirement |
+| --- | --- |
+| NB01 | Raw expression, genomic, annotation and clinical data |
+| NB02 | AnnData object generated by NB01 |
+| NB03 | Shared preprocessing functions, split and folds from NB02 |
+| NB04 | Shared split, folds and baseline results from NB03 |
+| NB05 | Processed cohort and unsupervised preprocessing |
+| NB06 | Preprocessing settings and PCA baseline from NB05 |
+| NB07 | Frozen supervised models and preprocessing pipelines |
+| NB08 | Clinical data, out-of-fold predictions and final test predictions |
+
+#### Reproducing the MLP experiments
+
+Notebook 04 supports two execution modes.
 
 ```python
-import anndata as ad
-
-adata = ad.read_h5ad("02_data/processed/tcga_ov_hrd.h5ad")
-X = adata.X                     # raw counts, patients × gene symbols
-y = adata.obs["HRD_status"]     # 0 = HRD-negative, 1 = HRD-positive
-print(adata)
+REBUILD = False
 ```
 
-### Shared figures and version control
+- `False` loads previously generated results.
+- `True` recomputes model training, hyperparameter tuning and complementary experiments.
 
-All notebooks use `01_scripts/utils_figures.py` to maintain a consistent graphical identity. HRD-positive tumors are purple/pink (`#8e3fb0`), HRD-negative tumors are teal (`#1b8a78`), and QC figures use the shared indigo palette.
+A complete run requires previously generated baseline results and the shared patient partitions.
 
-Keep raw and large processed data, virtual environments, caches and credentials out of Git unless redistribution is explicitly permitted and appropriate. Track analysis code, notebooks, dependency specifications and selected non-sensitive results. Follow the terms of TCGA/GDC and MSigDB when accessing or redistributing data.
+#### Reproducing the autoencoder experiments
 
-## 7. Limitations and next steps
+Notebook 06 requires the PCA configuration generated by Notebook 05.
 
-- The sample size is small relative to the number of transcriptomic features, creating a substantial risk of overfitting.
-- Cohort eligibility, potential batch effects, tumor purity and clinical confounding require further assessment. The cohort is restricted to G2 + G3 tumours on the clinical grade only; a molecular check (TP53, KRAS/BRAF/NRAS) would need mutation data.
-- Genomic scar-based HRD status is an imperfect proxy for current HR function. Biological controls using BRCA1/BRCA2 alterations may be explored separately if sufficiently reliable annotations are available.
-- A platinum-response endpoint has not yet been defined or validated, the main prediction task must not be restricted to patients with complete clinical follow-up.
-- No independent external validation or clinical utility has been established. This is an academic research project, not a clinical diagnostic tool.
+```text
+04_results/pca_clustering/settings.json
+```
+
+The interactive architecture diagram is loaded from:
+
+```text
+01_scripts/NB06_architectures.html
+```
+
+The complete experimental design includes 126 distinct development fits. Additional storage and computation are required for full-cohort refitting and robustness analyses.
+
+#### Final evaluation
+
+The final evaluation must only be executed once the supervised models, preprocessing pipelines, decision thresholds and evaluation strategy have been frozen.
+
+```python
+RUN_TEST = False
+```
+
+This parameter should be enabled only when the final evaluation is ready to be performed.
+
+Saved test predictions should subsequently be reused for downstream analyses.
+
+### 6.5. Randomness and reproducibility
+
+| Analysis | Random seed(s) |
+| --- | --- |
+| Exploratory GSEA | 28 |
+| Supervised train/test split | 42 |
+| Supervised cross-validation partitions | 42 |
+| Baseline classifiers | 42 |
+| Main MLP configuration | 28 |
+| MLP reproducibility experiments | 10, 20, 30, 40, 50 |
+| Autoencoder training | 28, 123, 456 |
+
+Additional random draws are used in patient subsampling, robustness and permutation experiments.
+
+Random seeds, preprocessing parameters and selected configurations are recorded in the corresponding notebooks and result files.
+
+### 6.6. Shared figures and version control
+
+A consistent graphical identity is maintained through `01_scripts/utils_figures.py`.
+
+| Group | Colour |
+| --- | --- |
+| HRD-positive | Purple / pink |
+| HRD-negative | Teal |
+| Quality control | Indigo |
+
+Raw data, large intermediate files, virtual environments, caches, credentials and identifiable clinical records should remain excluded from public version control.
+
+Analysis code, notebooks, dependency specifications and selected non-sensitive results are maintained under Git.
+
+Data access and redistribution must comply with the applicable TCGA, GDC and MSigDB terms.
+
+## 7. Limitations
+
+- The number of patients is limited relative to the number of transcriptomic features, increasing the risk of overfitting.
+- Hyperparameter selection and supervised model comparison share the same development cohort.
+- The sensitivity of the MLP to training sample size suggests that additional patients could improve generalisation.
+- Autoencoder reconstruction was assessed using a single validation split and three training seeds per configuration.
+- Patient-resampling stability was investigated for one illustrative autoencoder configuration.
+- The imbalance between G2 and G3 tumours limits the interpretation of grade-associated clustering.
+- Clinical confounding, tumour purity and potential technical batch effects require consideration.
+- Cohort eligibility was based on recorded histological grade. Further molecular characterisation would require additional mutation data.
+- Genomic scar-based HRD status remains an imperfect proxy for current homologous recombination function.
+- The reconstruction of platinum sensitivity from longitudinal clinical records introduces uncertainty and potential selection bias.
+  
+
+*No external validation or clinical utility has been established. This project is intended for academic research and methodological evaluation.*
 
 ## 8. References and resources
 
-- Weir AL et al. (2026). *IdentifiHR predicts homologous recombination deficiency in high-grade serous ovarian carcinoma using gene expression*. Communications Medicine, 6, 119. [DOI: 10.1038/s43856-026-01387-y](https://doi.org/10.1038/s43856-026-01387-y).
-- Knijnenburg TA et al. (2018). *Genomic and Molecular Landscape of DNA Damage Repair Deficiency across The Cancer Genome Atlas*. [GDC publication and data resource](https://gdc.cancer.gov/about-data/publications/PanCan-DDR-2018).
-- Thorsson V et al. (2018). *The Immune Landscape of Cancer*. [GDC publication and data resource](https://gdc.cancer.gov/about-data/publications/panimmune).
-- [PyDESeq2 documentation](https://pydeseq2.readthedocs.io/)
-- [GSEApy documentation](https://gseapy.readthedocs.io/)
-- [AnnData documentation](https://anndata.readthedocs.io/)
+### Biological and transcriptomic background
+
+- Weir AL et al. (2026). *IdentifiHR predicts homologous recombination deficiency in high-grade serous ovarian carcinoma using gene expression*. Communications Medicine, 6, 119. [DOI](https://doi.org/10.1038/s43856-026-01387-y).
+
+- Knijnenburg TA et al. (2018). *Genomic and Molecular Landscape of DNA Damage Repair Deficiency across The Cancer Genome Atlas*. Cell Reports. [GDC publication and data resource](https://gdc.cancer.gov/about-data/publications/PanCan-DDR-2018).
+
+- Thorsson V et al. (2018). *The Immune Landscape of Cancer*. Immunity. [GDC publication and data resource](https://gdc.cancer.gov/about-data/publications/panimmune).
+
+- The Cancer Genome Atlas Research Network (2011). *Integrated genomic analyses of ovarian carcinoma*. Nature. [DOI](https://doi.org/10.1038/nature10166).
+
+### Machine learning and statistical methodology
+
+- Nadeau C and Bengio Y (2003). *Inference for the Generalization Error*. Machine Learning.
+
+- Vincent P et al. (2008). *Extracting and Composing Robust Features with Denoising Autoencoders*. Proceedings of the 25th International Conference on Machine Learning.
+
+- DeLong ER et al. (1988). *Comparing the Areas under Two or More Correlated Receiver Operating Characteristic Curves: A Nonparametric Approach*. Biometrics. [PubMed](https://pubmed.ncbi.nlm.nih.gov/3203132/).
+
+### Software documentation
+
+- [PyDESeq2](https://pydeseq2.readthedocs.io/)
+- [GSEApy](https://gseapy.readthedocs.io/)
+- [AnnData](https://anndata.readthedocs.io/)
+- [scikit-learn](https://scikit-learn.org/)
+- [TensorFlow](https://www.tensorflow.org/)
+- [Keras](https://keras.io/)
+- [Statsmodels](https://www.statsmodels.org/)
+
+## 9. Contributors
+
+| Contributor | Main contributions |
+| --- | --- |
+| **Mariam H.** | Cohort preparation, RNA-seq quality control, exploratory transcriptomics, MLP development and autoencoders (NB01, NB04, NB06) |
+| **Ann-Solène A.** | Preprocessing, data partitioning, supervised baseline classifiers, PCA and clustering (NB02, NB03, NB05) |
+| **Myriam S.** | Final supervised evaluation, biological interpretation, platinum sensitivity and survival analyses (NB07, NB08) |
 
 ## Acknowledgements
 
-This work uses data generated by The Cancer Genome Atlas (TCGA) Research Network and made available through the NCI Genomic Data Commons and UCSC Xena. We also acknowledge the GENCODE and MSigDB resources used for gene annotation and biological interpretation.
+This work uses data generated by The Cancer Genome Atlas (TCGA) Research Network and made available through the NCI Genomic Data Commons and UCSC Xena.
+
+The GENCODE and MSigDB resources were used for gene annotation and biological interpretation.
