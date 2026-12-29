@@ -1,0 +1,404 @@
+patient_id,platinum_start,platinum_end,event,last_contact,pfi_days,reason,platinum_sensitive
+TCGA-25-2399,61.0,182.0,243.0,608.0,61.0,event < 6 months,0.0
+TCGA-13-A5FT,49.0,111.0,,2143.0,,"no event, followed ≥ 6 months",1.0
+TCGA-13-0891,71.0,183.0,762.0,3128.0,579.0,event ≥ 6 months,1.0
+TCGA-29-1776,32.0,154.0,,360.0,,"no event, followed ≥ 6 months",1.0
+TCGA-24-2036,,,,1947.0,,no first-line platinum end,
+TCGA-25-1329,,,,457.0,,no first-line platinum end,
+TCGA-29-1697,28.0,182.0,500.0,949.0,318.0,event ≥ 6 months,1.0
+TCGA-25-2404,0.0,122.0,426.0,883.0,304.0,event ≥ 6 months,1.0
+TCGA-24-2281,,,,1357.0,,no first-line platinum end,
+TCGA-10-0937,33.0,146.0,235.0,608.0,89.0,event < 6 months,0.0
+TCGA-24-1424,8.0,120.0,,183.0,,"no event, followed < 6 months",
+TCGA-13-0724,75.0,75.0,83.0,83.0,8.0,event < 6 months,0.0
+TCGA-09-1665,33.0,208.0,468.0,1266.0,260.0,event ≥ 6 months,1.0
+TCGA-29-1766,98.0,189.0,672.0,1199.0,483.0,event ≥ 6 months,1.0
+TCGA-30-1855,,,,75.0,,no first-line platinum end,
+TCGA-25-2400,61.0,182.0,577.0,1278.0,395.0,event ≥ 6 months,1.0
+TCGA-24-1556,,,,2148.0,,no first-line platinum end,
+TCGA-13-1489,41.0,181.0,806.0,2553.0,625.0,event ≥ 6 months,1.0
+TCGA-61-2101,2.0,117.0,,1688.0,,"no event, followed ≥ 6 months",1.0
+TCGA-04-1514,34.0,126.0,1221.0,1720.0,1095.0,event ≥ 6 months,1.0
+TCGA-13-1507,54.0,166.0,,1993.0,,"no event, followed ≥ 6 months",1.0
+TCGA-29-1762,7.0,140.0,1375.0,2634.0,1235.0,event ≥ 6 months,1.0
+TCGA-36-1576,12.0,222.0,817.0,915.0,595.0,event ≥ 6 months,1.0
+TCGA-61-1919,,,,1161.0,,no first-line platinum end,
+TCGA-31-1956,34.0,188.0,,1342.0,,"no event, followed ≥ 6 months",1.0
+TCGA-13-0910,70.0,175.0,,3548.0,,"no event, followed ≥ 6 months",1.0
+TCGA-04-1356,,,,1499.0,,no first-line platinum end,
+TCGA-31-1951,41.0,146.0,659.0,684.0,513.0,event ≥ 6 months,1.0
+TCGA-30-1714,15.0,123.0,241.0,1158.0,118.0,event < 6 months,0.0
+TCGA-29-1783,30.0,156.0,,220.0,,"no event, followed < 6 months",
+TCGA-24-1849,36.0,141.0,,176.0,,"no event, followed < 6 months",
+TCGA-24-0982,13.0,125.0,153.0,679.0,28.0,event < 6 months,0.0
+TCGA-23-1123,7.0,250.0,,1018.0,,"no event, followed ≥ 6 months",1.0
+TCGA-24-1551,10.0,135.0,764.0,1579.0,629.0,event ≥ 6 months,1.0
+TCGA-61-1918,9.0,146.0,413.0,479.0,267.0,event ≥ 6 months,1.0
+TCGA-24-1470,17.0,83.0,,105.0,,"no event, followed < 6 months",
+TCGA-13-0899,16.0,126.0,547.0,2012.0,421.0,event ≥ 6 months,1.0
+TCGA-30-1861,,,,1058.0,,no first-line platinum end,
+TCGA-61-1733,22.0,127.0,175.0,967.0,48.0,event < 6 months,0.0
+TCGA-04-1350,,,,1946.0,,no first-line platinum end,
+TCGA-25-1626,21.0,208.0,318.0,518.0,110.0,event < 6 months,0.0
+TCGA-24-2035,,,,857.0,,no first-line platinum end,
+TCGA-09-1659,16.0,137.0,,304.0,,"no event, followed < 6 months",
+TCGA-09-0364,31.0,188.0,395.0,887.0,207.0,event ≥ 6 months,1.0
+TCGA-24-1103,19.0,127.0,678.0,1646.0,551.0,event ≥ 6 months,1.0
+TCGA-24-2033,38.0,232.0,351.0,562.0,119.0,event < 6 months,0.0
+TCGA-24-1544,18.0,203.0,643.0,820.0,440.0,event ≥ 6 months,1.0
+TCGA-29-1690,8.0,,,1448.0,,no first-line platinum end,
+TCGA-13-0714,12.0,,110.0,189.0,,no first-line platinum end,
+TCGA-25-1323,30.0,122.0,365.0,395.0,243.0,event ≥ 6 months,1.0
+TCGA-24-2023,6.0,214.0,1069.0,1364.0,855.0,event ≥ 6 months,1.0
+TCGA-13-0916,35.0,161.0,,1785.0,,"no event, followed ≥ 6 months",1.0
+TCGA-09-1669,27.0,132.0,,928.0,,"no event, followed ≥ 6 months",1.0
+TCGA-23-2081,16.0,173.0,,2342.0,,"no event, followed ≥ 6 months",1.0
+TCGA-24-1434,45.0,228.0,337.0,568.0,109.0,event < 6 months,0.0
+TCGA-25-2042,0.0,123.0,,396.0,,"no event, followed ≥ 6 months",1.0
+TCGA-24-1548,6.0,123.0,207.0,493.0,84.0,event < 6 months,0.0
+TCGA-20-1687,42.0,172.0,,81.0,,"no event, followed < 6 months",
+TCGA-13-0720,7.0,180.0,292.0,1355.0,112.0,event < 6 months,0.0
+TCGA-61-2002,24.0,129.0,,547.0,,"no event, followed ≥ 6 months",1.0
+TCGA-24-2261,,,,24.0,,no first-line platinum end,
+TCGA-23-2077,22.0,155.0,1232.0,3525.0,1077.0,event ≥ 6 months,1.0
+TCGA-13-0760,,,,351.0,,no first-line platinum end,
+TCGA-23-1029,30.0,78.0,,268.0,,"no event, followed ≥ 6 months",1.0
+TCGA-24-1550,8.0,174.0,892.0,1249.0,718.0,event ≥ 6 months,1.0
+TCGA-13-0890,15.0,235.0,,4424.0,,"no event, followed ≥ 6 months",1.0
+TCGA-13-0762,28.0,141.0,,3400.0,,"no event, followed ≥ 6 months",1.0
+TCGA-13-0766,,,,1725.0,,no first-line platinum end,
+TCGA-13-1506,50.0,197.0,,1039.0,,"no event, followed ≥ 6 months",1.0
+TCGA-61-2092,41.0,160.0,,1573.0,,"no event, followed ≥ 6 months",1.0
+TCGA-25-2393,31.0,123.0,305.0,1157.0,182.0,event < 6 months,0.0
+TCGA-10-0931,19.0,124.0,300.0,1000.0,176.0,event < 6 months,0.0
+TCGA-13-0911,49.0,189.0,279.0,1355.0,90.0,event < 6 months,0.0
+TCGA-23-1023,29.0,120.0,490.0,1233.0,370.0,event ≥ 6 months,1.0
+TCGA-24-1562,21.0,152.0,229.0,1384.0,77.0,event < 6 months,0.0
+TCGA-29-1702,,,,728.0,,no first-line platinum end,
+TCGA-25-1625,,,,840.0,,no first-line platinum end,
+TCGA-24-1842,24.0,253.0,,253.0,,"no event, followed < 6 months",
+TCGA-09-2051,8.0,155.0,583.0,1919.0,428.0,event ≥ 6 months,1.0
+TCGA-29-1763,15.0,100.0,428.0,2032.0,328.0,event ≥ 6 months,1.0
+TCGA-13-0924,38.0,143.0,,2614.0,,"no event, followed ≥ 6 months",1.0
+TCGA-09-0369,8.0,74.0,274.0,1082.0,200.0,event ≥ 6 months,1.0
+TCGA-23-1109,,,,1562.0,,no first-line platinum end,
+TCGA-23-1118,56.0,196.0,,2616.0,,"no event, followed ≥ 6 months",1.0
+TCGA-13-1510,62.0,174.0,,1359.0,,"no event, followed ≥ 6 months",1.0
+TCGA-23-1121,31.0,194.0,,194.0,,"no event, followed < 6 months",
+TCGA-09-1674,41.0,145.0,,260.0,,"no event, followed < 6 months",
+TCGA-24-1416,16.0,170.0,,194.0,,"no event, followed < 6 months",
+TCGA-59-2363,,,,165.0,,no first-line platinum end,
+TCGA-61-2016,,,,36.0,,no first-line platinum end,
+TCGA-04-1357,,,,,,no first-line platinum end,
+TCGA-25-1634,29.0,206.0,380.0,1091.0,174.0,event < 6 months,0.0
+TCGA-24-1567,41.0,153.0,319.0,524.0,166.0,event < 6 months,0.0
+TCGA-13-1488,8.0,165.0,351.0,2154.0,186.0,event ≥ 6 months,1.0
+TCGA-04-1348,2.0,184.0,575.0,1483.0,391.0,event ≥ 6 months,1.0
+TCGA-57-1993,62.0,,,763.0,,no first-line platinum end,
+TCGA-24-2288,21.0,21.0,,25.0,,"no event, followed < 6 months",
+TCGA-13-1501,78.0,183.0,392.0,1314.0,209.0,event ≥ 6 months,1.0
+TCGA-24-2289,4.0,183.0,568.0,2049.0,385.0,event ≥ 6 months,1.0
+TCGA-OY-A56Q,23.0,128.0,,576.0,,"no event, followed ≥ 6 months",1.0
+TCGA-25-1628,35.0,182.0,287.0,627.0,105.0,event < 6 months,0.0
+TCGA-23-1111,24.0,129.0,,98.0,,"no event, followed < 6 months",
+TCGA-29-1770,19.0,136.0,377.0,741.0,241.0,event ≥ 6 months,1.0
+TCGA-04-1530,43.0,153.0,350.0,3622.0,197.0,event ≥ 6 months,1.0
+TCGA-25-2391,31.0,153.0,,1492.0,,"no event, followed ≥ 6 months",1.0
+TCGA-13-0725,15.0,131.0,190.0,377.0,59.0,event < 6 months,0.0
+TCGA-09-1668,31.0,135.0,,1684.0,,"no event, followed ≥ 6 months",1.0
+TCGA-29-1781,52.0,255.0,,255.0,,"no event, followed < 6 months",
+TCGA-23-1028,26.0,110.0,133.0,1503.0,23.0,event < 6 months,0.0
+TCGA-13-0801,32.0,144.0,,1399.0,,"no event, followed ≥ 6 months",1.0
+TCGA-24-1558,37.0,247.0,273.0,594.0,26.0,event < 6 months,0.0
+TCGA-13-1496,33.0,33.0,,129.0,,"no event, followed < 6 months",
+TCGA-24-1464,28.0,163.0,323.0,379.0,160.0,event < 6 months,0.0
+TCGA-29-1774,14.0,133.0,234.0,527.0,101.0,event < 6 months,0.0
+TCGA-24-1844,24.0,134.0,,113.0,,"no event, followed < 6 months",
+TCGA-59-2352,,,,286.0,,no first-line platinum end,
+TCGA-09-0367,9.0,92.0,,547.0,,"no event, followed ≥ 6 months",1.0
+TCGA-24-1474,18.0,123.0,332.0,676.0,209.0,event ≥ 6 months,1.0
+TCGA-25-1633,26.0,184.0,616.0,1891.0,432.0,event ≥ 6 months,1.0
+TCGA-24-1469,,,,277.0,,no first-line platinum end,
+TCGA-59-2351,,,,3532.0,,no first-line platinum end,
+TCGA-36-1569,,,,885.0,,no first-line platinum end,
+TCGA-61-2104,6.0,,1680.0,2338.0,,no first-line platinum end,
+TCGA-09-0366,5.0,113.0,190.0,1757.0,77.0,event < 6 months,0.0
+TCGA-04-1331,36.0,169.0,459.0,1336.0,290.0,event ≥ 6 months,1.0
+TCGA-13-1495,21.0,140.0,977.0,2749.0,837.0,event ≥ 6 months,1.0
+TCGA-61-2097,48.0,167.0,,1844.0,,"no event, followed ≥ 6 months",1.0
+TCGA-13-1408,8.0,91.0,,1680.0,,"no event, followed ≥ 6 months",1.0
+TCGA-61-1738,21.0,135.0,276.0,1089.0,141.0,event < 6 months,0.0
+TCGA-25-2392,,,,31.0,,no first-line platinum end,
+TCGA-31-1946,22.0,148.0,664.0,918.0,516.0,event ≥ 6 months,1.0
+TCGA-13-1499,76.0,187.0,583.0,3500.0,396.0,event ≥ 6 months,1.0
+TCGA-24-1563,22.0,144.0,396.0,1451.0,252.0,event ≥ 6 months,1.0
+TCGA-24-0966,21.0,120.0,,232.0,,"no event, followed < 6 months",
+TCGA-13-0727,9.0,120.0,253.0,462.0,133.0,event < 6 months,0.0
+TCGA-04-1362,7.0,172.0,223.0,1348.0,51.0,event < 6 months,0.0
+TCGA-29-1761,49.0,202.0,,528.0,,"no event, followed ≥ 6 months",1.0
+TCGA-13-0887,7.0,114.0,514.0,2028.0,400.0,event ≥ 6 months,1.0
+TCGA-30-1718,31.0,178.0,896.0,1579.0,718.0,event ≥ 6 months,1.0
+TCGA-04-1519,,,,24.0,,no first-line platinum end,
+TCGA-13-1404,50.0,156.0,,2469.0,,"no event, followed ≥ 6 months",1.0
+TCGA-13-1485,45.0,149.0,170.0,629.0,21.0,event < 6 months,0.0
+TCGA-13-1511,21.0,186.0,,1650.0,,"no event, followed ≥ 6 months",1.0
+TCGA-24-2254,17.0,165.0,606.0,1736.0,441.0,event ≥ 6 months,1.0
+TCGA-57-1586,49.0,163.0,259.0,679.0,96.0,event < 6 months,0.0
+TCGA-57-1585,18.0,53.0,,53.0,,"no event, followed < 6 months",
+TCGA-25-1313,29.0,151.0,394.0,820.0,243.0,event ≥ 6 months,1.0
+TCGA-25-1319,61.0,,730.0,1977.0,,no first-line platinum end,
+TCGA-04-1648,3.0,149.0,412.0,871.0,263.0,event ≥ 6 months,1.0
+TCGA-29-1785,51.0,156.0,473.0,1104.0,317.0,event ≥ 6 months,1.0
+TCGA-59-2348,,,,5481.0,,no first-line platinum end,
+TCGA-24-1430,22.0,106.0,449.0,863.0,343.0,event ≥ 6 months,1.0
+TCGA-24-0968,35.0,119.0,,598.0,,"no event, followed ≥ 6 months",1.0
+TCGA-29-1698,8.0,237.0,181.0,2078.0,-56.0,event < 6 months,0.0
+TCGA-30-1853,42.0,126.0,634.0,1103.0,508.0,event ≥ 6 months,1.0
+TCGA-04-1655,34.0,139.0,819.0,1380.0,680.0,event ≥ 6 months,1.0
+TCGA-59-2355,,,,65.0,,no first-line platinum end,
+TCGA-36-1580,18.0,348.0,440.0,737.0,92.0,event < 6 months,0.0
+TCGA-10-0927,9.0,121.0,1001.0,2490.0,880.0,event ≥ 6 months,1.0
+TCGA-25-1870,31.0,,243.0,455.0,,no first-line platinum end,
+TCGA-13-1512,73.0,94.0,,442.0,,"no event, followed ≥ 6 months",1.0
+TCGA-04-1365,21.0,189.0,947.0,947.0,758.0,event ≥ 6 months,1.0
+TCGA-09-2056,25.0,147.0,,379.0,,"no event, followed ≥ 6 months",1.0
+TCGA-24-2024,10.0,120.0,421.0,1769.0,301.0,event ≥ 6 months,1.0
+TCGA-24-1555,,,,2692.0,,no first-line platinum end,
+TCGA-29-1711,30.0,136.0,,1053.0,,"no event, followed ≥ 6 months",1.0
+TCGA-36-1570,23.0,133.0,375.0,655.0,242.0,event ≥ 6 months,1.0
+TCGA-61-2012,29.0,,,932.0,,no first-line platinum end,
+TCGA-24-1427,14.0,147.0,,147.0,,"no event, followed < 6 months",
+TCGA-61-2095,59.0,602.0,445.0,1875.0,-157.0,event < 6 months,0.0
+TCGA-13-1483,35.0,176.0,297.0,895.0,121.0,event < 6 months,0.0
+TCGA-20-1684,42.0,120.0,,581.0,,"no event, followed ≥ 6 months",1.0
+TCGA-25-1631,,,,9.0,,no first-line platinum end,
+TCGA-13-0900,38.0,162.0,,4077.0,,"no event, followed ≥ 6 months",1.0
+TCGA-23-1114,43.0,182.0,634.0,2089.0,452.0,event ≥ 6 months,1.0
+TCGA-25-1321,28.0,181.0,454.0,1033.0,273.0,event ≥ 6 months,1.0
+TCGA-24-1431,42.0,147.0,199.0,583.0,52.0,event < 6 months,0.0
+TCGA-24-0970,25.0,314.0,280.0,354.0,-34.0,event < 6 months,0.0
+TCGA-13-1482,33.0,152.0,602.0,1877.0,450.0,event ≥ 6 months,1.0
+TCGA-61-2094,24.0,166.0,,2182.0,,"no event, followed ≥ 6 months",1.0
+TCGA-61-1910,56.0,161.0,,1127.0,,"no event, followed ≥ 6 months",1.0
+TCGA-24-2297,19.0,153.0,,1699.0,,"no event, followed ≥ 6 months",1.0
+TCGA-13-1494,,,,2856.0,,no first-line platinum end,
+TCGA-13-0804,26.0,161.0,329.0,1073.0,168.0,event < 6 months,0.0
+TCGA-29-2428,18.0,141.0,,1372.0,,"no event, followed ≥ 6 months",1.0
+TCGA-24-1422,,,,23.0,,no first-line platinum end,
+TCGA-29-1696,17.0,171.0,342.0,1032.0,171.0,event < 6 months,0.0
+TCGA-13-0897,35.0,140.0,554.0,2182.0,414.0,event ≥ 6 months,1.0
+TCGA-24-2280,17.0,178.0,535.0,2143.0,357.0,event ≥ 6 months,1.0
+TCGA-24-1557,27.0,281.0,447.0,1213.0,166.0,event < 6 months,0.0
+TCGA-61-1741,12.0,180.0,488.0,1024.0,308.0,event ≥ 6 months,1.0
+TCGA-13-0886,12.0,132.0,,4665.0,,"no event, followed ≥ 6 months",1.0
+TCGA-24-1417,25.0,156.0,,238.0,,"no event, followed < 6 months",
+TCGA-24-1847,28.0,143.0,,343.0,,"no event, followed ≥ 6 months",1.0
+TCGA-13-0795,101.0,205.0,325.0,619.0,120.0,event < 6 months,0.0
+TCGA-24-1467,6.0,110.0,1253.0,3224.0,1143.0,event ≥ 6 months,1.0
+TCGA-24-1435,27.0,149.0,505.0,1324.0,356.0,event ≥ 6 months,1.0
+TCGA-04-1347,19.0,173.0,,1919.0,,"no event, followed ≥ 6 months",1.0
+TCGA-24-1923,35.0,233.0,343.0,690.0,110.0,event < 6 months,0.0
+TCGA-24-1565,39.0,123.0,145.0,312.0,22.0,event < 6 months,0.0
+TCGA-13-0901,44.0,165.0,390.0,589.0,225.0,event ≥ 6 months,1.0
+TCGA-24-2027,6.0,258.0,617.0,3337.0,359.0,event ≥ 6 months,1.0
+TCGA-24-1845,72.0,123.0,,116.0,,"no event, followed < 6 months",
+TCGA-29-1768,19.0,103.0,547.0,952.0,444.0,event ≥ 6 months,1.0
+TCGA-23-1027,26.0,129.0,114.0,976.0,-15.0,event < 6 months,0.0
+TCGA-13-0800,30.0,142.0,,2661.0,,"no event, followed ≥ 6 months",1.0
+TCGA-24-1426,-8.0,142.0,,163.0,,"no event, followed < 6 months",
+TCGA-24-1413,34.0,145.0,,192.0,,"no event, followed < 6 months",
+TCGA-24-2293,,,,506.0,,no first-line platinum end,
+TCGA-24-1418,23.0,161.0,,243.0,,"no event, followed < 6 months",
+TCGA-20-0991,71.0,,,797.0,,no first-line platinum end,
+TCGA-25-1317,0.0,31.0,,61.0,,"no event, followed < 6 months",
+TCGA-30-1862,,,,186.0,,no first-line platinum end,
+TCGA-24-1104,30.0,175.0,959.0,1933.0,784.0,event ≥ 6 months,1.0
+TCGA-09-1661,58.0,165.0,,1169.0,,"no event, followed ≥ 6 months",1.0
+TCGA-61-2003,52.0,121.0,,122.0,,"no event, followed < 6 months",
+TCGA-24-1843,20.0,134.0,,106.0,,"no event, followed < 6 months",
+TCGA-29-2427,7.0,157.0,1582.0,1900.0,1425.0,event ≥ 6 months,1.0
+TCGA-04-1364,35.0,188.0,288.0,1024.0,100.0,event < 6 months,0.0
+TCGA-20-1685,39.0,144.0,,508.0,,"no event, followed ≥ 6 months",1.0
+TCGA-13-0883,31.0,143.0,819.0,2097.0,676.0,event ≥ 6 months,1.0
+TCGA-13-1405,23.0,147.0,,868.0,,"no event, followed ≥ 6 months",1.0
+TCGA-10-0938,41.0,188.0,362.0,636.0,174.0,event < 6 months,0.0
+TCGA-61-1736,34.0,138.0,764.0,1484.0,626.0,event ≥ 6 months,1.0
+TCGA-24-1549,,,,1721.0,,no first-line platinum end,
+TCGA-23-1120,63.0,146.0,,130.0,,"no event, followed < 6 months",
+TCGA-36-1574,15.0,204.0,648.0,686.0,444.0,event ≥ 6 months,1.0
+TCGA-36-1577,28.0,84.0,,783.0,,"no event, followed ≥ 6 months",1.0
+TCGA-13-1509,21.0,127.0,,2438.0,,"no event, followed ≥ 6 months",1.0
+TCGA-25-1877,31.0,,549.0,730.0,,no first-line platinum end,
+TCGA-61-1998,10.0,77.0,,168.0,,"no event, followed < 6 months",
+TCGA-13-0884,55.0,191.0,1251.0,3260.0,1060.0,event ≥ 6 months,1.0
+TCGA-13-1505,27.0,167.0,,1998.0,,"no event, followed ≥ 6 months",1.0
+TCGA-04-1542,2.0,167.0,1020.0,2561.0,853.0,event ≥ 6 months,1.0
+TCGA-23-1809,24.0,107.0,,16.0,,"no event, followed < 6 months",
+TCGA-25-1871,47.0,,230.0,760.0,,no first-line platinum end,
+TCGA-24-2290,7.0,119.0,324.0,1102.0,205.0,event ≥ 6 months,1.0
+TCGA-13-0923,39.0,151.0,,2547.0,,"no event, followed ≥ 6 months",1.0
+TCGA-04-1343,50.0,170.0,,361.0,,"no event, followed ≥ 6 months",1.0
+TCGA-29-1777,87.0,303.0,,374.0,,"no event, followed < 6 months",
+TCGA-13-0905,20.0,125.0,,3746.0,,"no event, followed ≥ 6 months",1.0
+TCGA-13-1492,48.0,247.0,,3819.0,,"no event, followed ≥ 6 months",1.0
+TCGA-30-1892,10.0,132.0,253.0,1484.0,121.0,event < 6 months,0.0
+TCGA-13-0888,54.0,232.0,,2811.0,,"no event, followed ≥ 6 months",1.0
+TCGA-09-2053,34.0,138.0,,1209.0,,"no event, followed ≥ 6 months",1.0
+TCGA-25-1627,,,,394.0,,no first-line platinum end,
+TCGA-24-2298,12.0,218.0,469.0,1620.0,251.0,event ≥ 6 months,1.0
+TCGA-61-1724,,,,637.0,,no first-line platinum end,
+TCGA-24-1425,27.0,145.0,,181.0,,"no event, followed < 6 months",
+TCGA-57-1582,17.0,170.0,,731.0,,"no event, followed ≥ 6 months",1.0
+TCGA-25-2397,,,,365.0,,no first-line platinum end,
+TCGA-29-1688,,,,2400.0,,no first-line platinum end,
+TCGA-61-1737,43.0,176.0,,1364.0,,"no event, followed ≥ 6 months",1.0
+TCGA-24-0975,22.0,,,663.0,,no first-line platinum end,
+TCGA-61-1911,34.0,144.0,844.0,1293.0,700.0,event ≥ 6 months,1.0
+TCGA-13-0885,6.0,110.0,,3388.0,,"no event, followed ≥ 6 months",1.0
+TCGA-04-1651,24.0,150.0,990.0,1102.0,840.0,event ≥ 6 months,1.0
+TCGA-13-0730,,,,542.0,,no first-line platinum end,
+TCGA-61-2008,29.0,149.0,818.0,932.0,669.0,event ≥ 6 months,1.0
+TCGA-24-2262,,,,11.0,,no first-line platinum end,
+TCGA-09-1662,15.0,141.0,1046.0,2717.0,905.0,event ≥ 6 months,1.0
+TCGA-31-1953,23.0,65.0,70.0,204.0,5.0,event < 6 months,0.0
+TCGA-23-1110,6.0,110.0,326.0,1658.0,216.0,event ≥ 6 months,1.0
+TCGA-09-1667,7.0,118.0,460.0,1882.0,342.0,event ≥ 6 months,1.0
+TCGA-24-1552,53.0,265.0,403.0,1259.0,138.0,event < 6 months,0.0
+TCGA-24-1419,17.0,121.0,,239.0,,"no event, followed < 6 months",
+TCGA-29-2414,3.0,131.0,552.0,2621.0,421.0,event ≥ 6 months,1.0
+TCGA-24-2267,6.0,219.0,512.0,1446.0,293.0,event ≥ 6 months,1.0
+TCGA-09-2054,37.0,161.0,,637.0,,"no event, followed ≥ 6 months",1.0
+TCGA-13-1477,57.0,206.0,235.0,1662.0,29.0,event < 6 months,0.0
+TCGA-29-1701,31.0,160.0,298.0,515.0,138.0,event < 6 months,0.0
+TCGA-29-1784,17.0,136.0,,163.0,,"no event, followed < 6 months",
+TCGA-04-1361,53.0,844.0,927.0,989.0,83.0,event < 6 months,0.0
+TCGA-10-0928,,,,563.0,,no first-line platinum end,
+TCGA-04-1332,28.0,179.0,393.0,1247.0,214.0,event ≥ 6 months,1.0
+TCGA-36-1568,10.0,123.0,548.0,875.0,425.0,event ≥ 6 months,1.0
+TCGA-29-1693,19.0,191.0,694.0,3096.0,503.0,event ≥ 6 months,1.0
+TCGA-24-2019,,,,148.0,,no first-line platinum end,
+TCGA-13-2060,31.0,143.0,,2369.0,,"no event, followed ≥ 6 months",1.0
+TCGA-25-2401,,,,90.0,,no first-line platinum end,
+TCGA-25-2398,31.0,151.0,577.0,1369.0,426.0,event ≥ 6 months,1.0
+TCGA-23-1026,7.0,108.0,797.0,816.0,689.0,event ≥ 6 months,1.0
+TCGA-13-0919,42.0,160.0,,2571.0,,"no event, followed ≥ 6 months",1.0
+TCGA-09-2048,,,,138.0,,no first-line platinum end,
+TCGA-23-1119,18.0,125.0,3378.0,3953.0,3253.0,event ≥ 6 months,1.0
+TCGA-24-2026,23.0,,,1059.0,,no first-line platinum end,
+TCGA-13-1409,94.0,,,1742.0,,no first-line platinum end,
+TCGA-31-1950,33.0,144.0,349.0,571.0,205.0,event ≥ 6 months,1.0
+TCGA-25-2409,31.0,182.0,304.0,821.0,122.0,event < 6 months,0.0
+TCGA-30-1866,19.0,126.0,285.0,1114.0,159.0,event < 6 months,0.0
+TCGA-13-0893,80.0,284.0,461.0,1319.0,177.0,event < 6 months,0.0
+TCGA-24-1423,21.0,151.0,,190.0,,"no event, followed < 6 months",
+TCGA-10-0933,20.0,132.0,356.0,446.0,224.0,event ≥ 6 months,1.0
+TCGA-29-1695,,,,1229.0,,no first-line platinum end,
+TCGA-25-1630,33.0,,,1162.0,,no first-line platinum end,
+TCGA-61-2009,41.0,295.0,101.0,1212.0,-194.0,event < 6 months,0.0
+TCGA-61-1743,40.0,172.0,809.0,1329.0,637.0,event ≥ 6 months,1.0
+TCGA-25-1315,30.0,153.0,153.0,1583.0,0.0,event < 6 months,0.0
+TCGA-29-A5NZ,25.0,151.0,358.0,1088.0,207.0,event ≥ 6 months,1.0
+TCGA-09-1666,27.0,173.0,480.0,1752.0,307.0,event ≥ 6 months,1.0
+TCGA-24-1564,8.0,116.0,221.0,787.0,105.0,event < 6 months,0.0
+TCGA-3P-A9WA,92.0,212.0,,420.0,,"no event, followed ≥ 6 months",1.0
+TCGA-31-1959,26.0,,,67.0,,no first-line platinum end,
+TCGA-OY-A56P,26.0,160.0,794.0,1207.0,634.0,event ≥ 6 months,1.0
+TCGA-10-0926,8.0,143.0,287.0,788.0,144.0,event < 6 months,0.0
+TCGA-61-1728,43.0,204.0,533.0,848.0,329.0,event ≥ 6 months,1.0
+TCGA-04-1517,35.0,144.0,349.0,608.0,205.0,event ≥ 6 months,1.0
+TCGA-24-1545,14.0,285.0,861.0,1746.0,576.0,event ≥ 6 months,1.0
+TCGA-23-1024,13.0,304.0,,468.0,,"no event, followed < 6 months",
+TCGA-24-1428,46.0,130.0,448.0,529.0,318.0,event ≥ 6 months,1.0
+TCGA-29-1710,31.0,150.0,315.0,951.0,165.0,event < 6 months,0.0
+TCGA-61-1900,35.0,76.0,,176.0,,"no event, followed < 6 months",
+TCGA-29-1705,13.0,167.0,283.0,555.0,116.0,event < 6 months,0.0
+TCGA-25-1623,16.0,138.0,342.0,565.0,204.0,event ≥ 6 months,1.0
+TCGA-13-0802,62.0,188.0,,1552.0,,"no event, followed ≥ 6 months",1.0
+TCGA-09-2044,32.0,151.0,,186.0,,"no event, followed < 6 months",
+TCGA-13-1411,8.0,128.0,,531.0,,"no event, followed ≥ 6 months",1.0
+TCGA-36-1571,32.0,173.0,375.0,695.0,202.0,event ≥ 6 months,1.0
+TCGA-57-1584,,,,643.0,,no first-line platinum end,
+TCGA-13-0768,36.0,148.0,,1784.0,,"no event, followed ≥ 6 months",1.0
+TCGA-04-1341,,,,33.0,,no first-line platinum end,
+TCGA-23-1021,14.0,119.0,,1446.0,,"no event, followed ≥ 6 months",1.0
+TCGA-23-1032,,,,84.0,,no first-line platinum end,
+TCGA-13-1498,7.0,216.0,534.0,2012.0,318.0,event ≥ 6 months,1.0
+TCGA-20-1683,17.0,135.0,618.0,772.0,483.0,event ≥ 6 months,1.0
+TCGA-23-1113,27.0,187.0,,949.0,,"no event, followed ≥ 6 months",1.0
+TCGA-13-0797,42.0,146.0,,2121.0,,"no event, followed ≥ 6 months",1.0
+TCGA-23-1116,19.0,187.0,286.0,592.0,99.0,event < 6 months,0.0
+TCGA-24-2020,44.0,176.0,723.0,4624.0,547.0,event ≥ 6 months,1.0
+TCGA-61-2102,14.0,,,197.0,,no first-line platinum end,
+TCGA-25-1314,31.0,,274.0,1004.0,,no first-line platinum end,
+TCGA-13-1407,42.0,184.0,,2534.0,,"no event, followed ≥ 6 months",1.0
+TCGA-24-1928,14.0,126.0,70.0,336.0,-56.0,event < 6 months,0.0
+TCGA-23-2078,35.0,149.0,,2661.0,,"no event, followed ≥ 6 months",1.0
+TCGA-24-0979,15.0,187.0,428.0,1264.0,241.0,event ≥ 6 months,1.0
+TCGA-25-2396,,,,92.0,,no first-line platinum end,
+TCGA-31-1944,7.0,126.0,678.0,1386.0,552.0,event ≥ 6 months,1.0
+TCGA-13-0799,36.0,146.0,,2535.0,,"no event, followed ≥ 6 months",1.0
+TCGA-29-1703,16.0,163.0,324.0,1815.0,161.0,event < 6 months,0.0
+TCGA-25-1632,82.0,200.0,537.0,1799.0,337.0,event ≥ 6 months,1.0
+TCGA-13-0913,35.0,161.0,871.0,3325.0,710.0,event ≥ 6 months,1.0
+TCGA-61-1907,37.0,163.0,743.0,952.0,580.0,event ≥ 6 months,1.0
+TCGA-59-A5PD,,,,624.0,,no first-line platinum end,
+TCGA-20-0987,91.0,,442.0,701.0,,no first-line platinum end,
+TCGA-13-1497,22.0,127.0,813.0,3871.0,686.0,event ≥ 6 months,1.0
+TCGA-25-1320,28.0,181.0,424.0,1155.0,243.0,event ≥ 6 months,1.0
+TCGA-25-1316,61.0,214.0,276.0,1279.0,62.0,event < 6 months,0.0
+TCGA-24-1846,43.0,175.0,,133.0,,"no event, followed < 6 months",
+TCGA-25-1322,30.0,91.0,,91.0,,"no event, followed < 6 months",
+TCGA-24-2271,,,,962.0,,no first-line platinum end,
+TCGA-20-1686,26.0,131.0,,89.0,,"no event, followed < 6 months",
+TCGA-09-2045,11.0,94.0,631.0,1069.0,537.0,event ≥ 6 months,1.0
+TCGA-04-1337,,,,61.0,,no first-line platinum end,
+TCGA-24-1603,,,,2742.0,,no first-line platinum end,
+TCGA-13-0906,35.0,147.0,,3619.0,,"no event, followed ≥ 6 months",1.0
+TCGA-61-2000,28.0,231.0,339.0,441.0,108.0,event < 6 months,0.0
+TCGA-61-2088,34.0,145.0,,145.0,,"no event, followed < 6 months",
+TCGA-30-1891,15.0,141.0,181.0,914.0,40.0,event < 6 months,0.0
+TCGA-59-2354,,,,1046.0,,no first-line platinum end,
+TCGA-23-2084,6.0,155.0,619.0,1516.0,464.0,event ≥ 6 months,1.0
+TCGA-23-1022,29.0,162.0,450.0,1511.0,288.0,event ≥ 6 months,1.0
+TCGA-24-1616,18.0,165.0,405.0,1163.0,240.0,event ≥ 6 months,1.0
+TCGA-57-1583,37.0,,,346.0,,no first-line platinum end,
+TCGA-61-2098,14.0,145.0,,1993.0,,"no event, followed ≥ 6 months",1.0
+TCGA-36-1575,,,,260.0,,no first-line platinum end,
+TCGA-29-2425,10.0,202.0,1577.0,1977.0,1375.0,event ≥ 6 months,1.0
+TCGA-29-1699,,,,1106.0,,no first-line platinum end,
+TCGA-29-1691,,,,1470.0,,no first-line platinum end,
+TCGA-24-1463,18.0,123.0,971.0,2218.0,848.0,event ≥ 6 months,1.0
+TCGA-61-2109,14.0,253.0,465.0,629.0,212.0,event ≥ 6 months,1.0
+TCGA-WR-A838,30.0,92.0,245.0,304.0,153.0,event < 6 months,0.0
+TCGA-61-1740,,,,74.0,,no first-line platinum end,
+TCGA-24-1604,,,,2688.0,,no first-line platinum end,
+TCGA-13-1481,11.0,131.0,,2648.0,,"no event, followed ≥ 6 months",1.0
+TCGA-10-0936,89.0,194.0,,1123.0,,"no event, followed ≥ 6 months",1.0
+TCGA-13-0908,24.0,135.0,552.0,1843.0,417.0,event ≥ 6 months,1.0
+TCGA-13-1403,27.0,142.0,,2345.0,,"no event, followed ≥ 6 months",1.0
+TCGA-61-1725,45.0,158.0,844.0,956.0,686.0,event ≥ 6 months,1.0
+TCGA-24-1850,34.0,138.0,,168.0,,"no event, followed < 6 months",
+TCGA-24-1930,14.0,274.0,544.0,2467.0,270.0,event ≥ 6 months,1.0
+TCGA-04-1338,0.0,201.0,380.0,1418.0,179.0,event < 6 months,0.0
+TCGA-25-1635,24.0,233.0,614.0,1583.0,381.0,event ≥ 6 months,1.0
+TCGA-24-1546,,,,1955.0,,no first-line platinum end,
+TCGA-61-2113,49.0,143.0,291.0,676.0,148.0,event < 6 months,0.0
+TCGA-10-0934,40.0,56.0,111.0,204.0,55.0,event < 6 months,0.0
+TCGA-24-1471,,,,36.0,,no first-line platinum end,
+TCGA-09-1673,25.0,,,92.0,,no first-line platinum end,
+TCGA-24-1436,24.0,135.0,,260.0,,"no event, followed < 6 months",
+TCGA-61-1914,22.0,193.0,1674.0,1722.0,1481.0,event ≥ 6 months,1.0
+TCGA-30-1860,22.0,207.0,397.0,1366.0,190.0,event ≥ 6 months,1.0
+TCGA-24-1105,25.0,178.0,470.0,1442.0,292.0,event ≥ 6 months,1.0
+TCGA-30-1857,,,,8.0,,no first-line platinum end,
+TCGA-36-1578,15.0,212.0,310.0,847.0,98.0,event < 6 months,0.0
+TCGA-29-1778,17.0,125.0,,454.0,,"no event, followed ≥ 6 months",1.0
+TCGA-59-2350,,,,679.0,,no first-line platinum end,
+TCGA-25-1312,,,,31.0,,no first-line platinum end,
+TCGA-24-1553,17.0,154.0,553.0,1767.0,399.0,event ≥ 6 months,1.0
+TCGA-36-1581,29.0,141.0,702.0,751.0,561.0,event ≥ 6 months,1.0
+TCGA-25-1318,30.0,122.0,185.0,1064.0,63.0,event < 6 months,0.0
+TCGA-61-1995,67.0,132.0,,61.0,,"no event, followed < 6 months",
+TCGA-23-1030,62.0,165.0,544.0,886.0,379.0,event ≥ 6 months,1.0
+TCGA-04-1536,36.0,232.0,498.0,885.0,266.0,event ≥ 6 months,1.0
+TCGA-29-1769,20.0,150.0,,699.0,,"no event, followed ≥ 6 months",1.0

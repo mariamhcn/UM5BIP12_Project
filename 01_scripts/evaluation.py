@@ -12,8 +12,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
+from matplotlib.colors import LinearSegmentedColormap
 from scipy import stats
 from scipy.spatial.distance import cdist
+from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.metrics import (average_precision_score, balanced_accuracy_score,
                              confusion_matrix, f1_score, precision_recall_curve,
                              recall_score, roc_auc_score, roc_curve)
@@ -21,7 +23,7 @@ from statsmodels.stats.multitest import multipletests
 
 from models import corrected_paired_ttest
 from preprocessing import load_cohort, normalize_log2cpm
-from utils_figures import MODEL_COLOURS, PALETTE
+from utils_figures import HRD_COLOURS, MODEL_COLOURS, PALETTE
 
 MODELS = ["Elastic net", "SVM (RBF)", "MLP"]
 
@@ -346,19 +348,30 @@ PROGRAMMES = {
 }
 
 
-def programme_scores(X, gene_sets):
+class ProgrammeScores(TransformerMixin, BaseEstimator):
     """Mean z-score of the genes of each programme, one row per patient.
 
-    Uses the expression only, never the HRD label. Genes below 1 CPM in more than
-    80 % of the patients are ignored (same filter as the preprocessing pipeline).
+    fit() learns the genes to keep (1 CPM in at least 20 % of the patients, as in the
+    preprocessing pipeline) and their mean and SD; transform() applies them. In a
+    cross-validation, the validation patients are therefore never used for the
+    standardization. The HRD label is not used.
     """
-    X = X.loc[:, (X >= 1).mean() >= 0.2]
-    z = (X - X.mean()) / X.std()
-    scores = {}
-    for name, sets in PROGRAMMES.items():
-        genes = set().union(*(gene_sets[s] for s in sets))
-        scores[name] = z[[gene for gene in z.columns if gene in genes]].mean(axis=1)
-    return pd.DataFrame(scores)
+
+    def __init__(self, gene_sets):
+        self.gene_sets = gene_sets
+
+    def fit(self, X, y=None):
+        X = X.loc[:, (X >= 1).mean() >= 0.2]
+        self.mean_, self.sd_ = X.mean(), X.std()
+        return self
+
+    def transform(self, X):
+        z = (X[self.mean_.index] - self.mean_) / self.sd_
+        scores = {}
+        for name, sets in PROGRAMMES.items():
+            genes = set().union(*(self.gene_sets[s] for s in sets))
+            scores[name] = z[[gene for gene in z.columns if gene in genes]].mean(axis=1)
+        return pd.DataFrame(scores)
 
 
 def read_purity(ddr_dir):
@@ -405,6 +418,12 @@ def major_stage(figo_stage):
 # Figures
 # ---------------------------------------------------------------------------
 
+# Same colours as notebook 04: mauve for the comparisons, teal and purple for HRD- and HRD+
+CONFUSION_CMAP = LinearSegmentedColormap.from_list("mauve", ["#F7F4F9", "#79528E"])
+HRD_CMAP = LinearSegmentedColormap.from_list(
+    "hrd", [HRD_COLOURS["HRD-negative"], "white", HRD_COLOURS["HRD-positive"]])
+
+
 def plot_roc_pr(ax_roc, ax_pr, y, scores, intervals):
     """ROC and precision-recall curves of the three models on the test set."""
     auc = intervals[intervals["metric"] == "ROC-AUC"].set_index("model")
@@ -430,7 +449,7 @@ def plot_confusions(axes, tables):
     """One confusion matrix per model, counts written in the cells."""
     for ax, name in zip(axes, MODELS):
         table = tables[name].to_numpy()
-        ax.imshow(table, cmap="Greys", vmin=0, vmax=table.sum())
+        ax.imshow(table, cmap=CONFUSION_CMAP, vmin=0, vmax=table.sum())
         for (i, j), value in np.ndenumerate(table):
             ax.text(j, i, value, ha="center", va="center", fontsize=13,
                     color="white" if value > table.sum() / 2 else "black")
@@ -453,3 +472,48 @@ def plot_cv_vs_test(ax, cv_summary, intervals, metric="ROC-AUC"):
                     fmt="s", capsize=4, color=colour)
     ax.set_xticks(range(len(MODELS)), MODELS)
     ax.set(ylabel=metric, title=f"{metric}: repeated CV (open) vs test (filled)")
+
+
+def plot_gene_heatmap(ax, gene_ranking, genes):
+    """Mean gradient of a few genes in the three models, with their rank in the cells.
+
+    The gradients are not on the same scale, so each model is divided by its largest
+    absolute gradient (all genes included). Returns the image, for the colour bar.
+    """
+    table = gene_ranking.assign(relative=gene_ranking["mean_gradient"] / gene_ranking.groupby("model")[
+        "mean_gradient"].transform(lambda g: g.abs().max()))
+    values = table.pivot(index="gene", columns="model", values="relative").loc[genes, MODELS]
+    ranks = table.pivot(index="gene", columns="model", values="rank").loc[genes, MODELS]
+    order = values.mean(axis=1).sort_values(ascending=False).index
+    values, ranks = values.loc[order], ranks.loc[order]
+
+    image = ax.imshow(values, cmap=HRD_CMAP, vmin=-1, vmax=1, aspect="auto")
+    for (i, j), rank in np.ndenumerate(ranks.to_numpy()):
+        ax.text(j, i, int(rank), ha="center", va="center", fontsize=9,
+                color="white" if abs(values.iloc[i, j]) > 0.7 else "black")
+    ax.set_xticks(range(len(MODELS)), MODELS)
+    ax.set_yticks(range(len(order)), order)
+    ax.set_title("Genes in the top 50 of the three models")
+    return image
+
+
+def plot_adjusted_forest(axes, composition):
+    """Odds ratio per SD of each model score, before (open) and after (filled) adjustment."""
+    for ax, (label, table) in zip(axes, composition.groupby("adjusted_for", sort=False)):
+        table = table.set_index("model").loc[MODELS]
+        for i, (name, row) in enumerate(table.iterrows()):
+            y = len(MODELS) - 1 - i
+            for version, shift, face in [("crude", 0.14, "white"), ("adjusted", -0.14, MODEL_COLOURS[name])]:
+                value, low, high = row[f"or_{version}"], row[f"ci_low_{version}"], row[f"ci_high_{version}"]
+                ax.errorbar(value, y + shift, xerr=[[value - low], [high - value]], fmt="o", capsize=4,
+                            color=MODEL_COLOURS[name], mfc=face)
+        ax.axvline(1, linestyle="--", color="grey")
+        ax.set_xscale("log")
+        ax.set_xticks([1, 2, 5, 10, 20], ["1", "2", "5", "10", "20"])
+        ax.minorticks_off()
+        ax.set_yticks(range(len(MODELS)), MODELS[::-1])
+        ax.set(xlabel="Odds ratio per SD (95 % CI, log scale)", ylim=(-0.6, len(MODELS) - 0.4),
+               title=f"{label} (n = {table['n'].iloc[0]})")
+    axes[0].plot([], [], "o", color="grey", mfc="white", label="Before adjustment")
+    axes[0].plot([], [], "o", color="grey", label="After adjustment")
+    axes[0].legend(frameon=False, fontsize=9, loc="upper left", bbox_to_anchor=(0, -0.2), ncol=2)

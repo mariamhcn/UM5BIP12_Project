@@ -10,12 +10,13 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from matplotlib.ticker import ScalarFormatter
 from scipy import stats
 import statsmodels.api as sm
 from statsmodels.duration.hazard_regression import PHReg
 from statsmodels.duration.survfunc import SurvfuncRight, survdiff
 
-from utils_figures import HRD_COLOURS, PALETTE
+from utils_figures import HRD_COLOURS
 
 PFI_CUTOFF = 183            # 6 months, historical convention for the platinum-free interval
 FIRST_LINE_WINDOW = 120     # first platinum must start within 120 days of diagnosis
@@ -26,33 +27,38 @@ REGIMEN_WINDOW = 90         # platinum records starting within 90 days of the fi
 # Platinum-free interval
 # ---------------------------------------------------------------------------
 
-def first_line_platinum(treatments):
+def first_line_platinum(treatments, first_window=FIRST_LINE_WINDOW, regimen_window=REGIMEN_WINDOW):
     """Start and end of the first-line platinum regimen of each patient.
 
-    First line = the first platinum record, if it starts within FIRST_LINE_WINDOW
+    First line = the first platinum record, if it starts within first_window
     days of diagnosis. Its end is the latest end of the platinum records that
-    start within REGIMEN_WINDOW days of it (the cycles of the same regimen).
+    start within regimen_window days of it (the cycles of the same regimen).
     """
     platinum = treatments[treatments["therapeutic_agents"].str.contains("platin", case=False, na=False)]
     platinum = platinum.dropna(subset=["treatment_start"])
     first = platinum.groupby("patient_id")["treatment_start"].min().rename("platinum_start")
     platinum = platinum.join(first, on="patient_id")
-    regimen = platinum[platinum["treatment_start"] <= platinum["platinum_start"] + REGIMEN_WINDOW]
+    regimen = platinum[platinum["treatment_start"] <= platinum["platinum_start"] + regimen_window]
     table = pd.concat([first, regimen.groupby("patient_id")["treatment_end"].max().rename("platinum_end")],
                       axis=1)
-    return table[table["platinum_start"] <= FIRST_LINE_WINDOW]
+    return table[table["platinum_start"] <= first_window]
 
 
 def first_event_after(followup, start, event_columns=("days_to_recurrence", "days_to_progression")):
-    """First recurrence or progression after the start of platinum, per patient."""
-    events = followup[["patient_id"]].assign(event=followup[list(event_columns)].min(axis=1))
+    """First recurrence or progression after the start of platinum, per patient.
+
+    Each date is compared with the start of platinum before taking the minimum, so an
+    earlier recurrence does not hide a later progression of the same record.
+    """
+    events = followup.melt(id_vars="patient_id", value_vars=list(event_columns), value_name="event")
     events = events.join(start, on="patient_id")
     events = events[events["event"] > events["platinum_start"]]
     return events.groupby("patient_id")["event"].min()
 
 
 def platinum_response(treatments, followup, last_contact, patients,
-                      event_columns=("days_to_recurrence", "days_to_progression")):
+                      event_columns=("days_to_recurrence", "days_to_progression"),
+                      first_window=FIRST_LINE_WINDOW, regimen_window=REGIMEN_WINDOW):
     """Platinum-sensitive (1) / resistant (0) label with the reason of each decision.
 
     - event before the end of platinum or within 6 months of it: resistant;
@@ -63,7 +69,7 @@ def platinum_response(treatments, followup, last_contact, patients,
 
     event_columns : ("days_to_recurrence",) alone ignores progressions (sensitivity analysis).
     """
-    regimen = first_line_platinum(treatments)
+    regimen = first_line_platinum(treatments, first_window, regimen_window)
     table = regimen.reindex(patients)
     table["event"] = first_event_after(followup, regimen["platinum_start"], event_columns).reindex(patients)
     table["last_contact"] = last_contact.reindex(patients)
@@ -244,7 +250,10 @@ def logrank(time, event, group):
 # ---------------------------------------------------------------------------
 
 def plot_kaplan_meier(ax, time, event, group, title):
-    """Kaplan-Meier curves of HRD-positive (1) and HRD-negative (0) patients, in years."""
+    """Kaplan-Meier curves of HRD-positive (1) and HRD-negative (0) patients, in years.
+
+    The number of patients still at risk is written under the curves.
+    """
     data = pd.concat([time.rename("time"), event.rename("event"), group.rename("group")], axis=1).dropna()
     for value, label in [(1, "HRD-positive"), (0, "HRD-negative")]:
         subset = data[data["group"] == value]
@@ -256,13 +265,25 @@ def plot_kaplan_meier(ax, time, event, group, title):
            title=f"{title}\nlog-rank p = {p:.3g}")
     ax.legend(frameon=False, fontsize=9)
 
+    years = np.arange(0, data["time"].max() / 365.25, 2).astype(int)
+    ax.set_xticks(years)
+    below = ax.get_xaxis_transform()      # x in years, y as a fraction of the axis height
+    ax.text(0, -0.27, "Number at risk", transform=below, ha="left", fontsize=9, weight="bold")
+    for value, label, y in [(1, "HRD-positive", -0.35), (0, "HRD-negative", -0.42)]:
+        follow_up = data.loc[data["group"] == value, "time"] / 365.25
+        for year in years:
+            ax.text(year, y, (follow_up >= year).sum(), transform=below, ha="center", fontsize=9,
+                    color=HRD_COLOURS[label])
+
 
 def plot_forest(ax, table, label_column, value="odds_ratio", reference=1):
     """Forest plot of ratios with their 95 % CI, log scale."""
     y = np.arange(len(table))[::-1]
     ax.errorbar(table[value], y, xerr=[table[value] - table["ci_low"], table["ci_high"] - table[value]],
-                fmt="o", capsize=4, color=PALETTE["indigo"]["dark"])
-    ax.axvline(reference, linestyle="--", color=PALETTE["grey"]["dark"], linewidth=1)
+                fmt="o", capsize=4, color="#79528E")      # same colours as notebook 04
+    ax.axvline(reference, linestyle="--", color="grey")
     ax.set_xscale("log")
+    ax.xaxis.set_major_formatter(ScalarFormatter())
+    ax.xaxis.set_minor_formatter(ScalarFormatter())
     ax.set_yticks(y, table[label_column])
     ax.set_xlabel(value.replace("_", " ").capitalize() + " (95 % CI, log scale)")
