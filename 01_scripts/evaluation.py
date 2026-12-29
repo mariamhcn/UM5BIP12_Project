@@ -208,15 +208,21 @@ def score_correlations(scores, hrd_score):
 # Interpretation and sensitivity (training patients, saved folds)
 # ---------------------------------------------------------------------------
 
-def permutation_importance_auc(score_fn, Z, y, genes, n_repeats=5, random_state=42):
+def classifier_score(classifier, Z):
+    """Score of each patient from the z-scored genes (scikit-learn classifier or Keras MLP)."""
+    if hasattr(classifier, "decision_function"):
+        return classifier.decision_function(np.asarray(Z))
+    return classifier(np.asarray(Z, dtype="float32"), training=False).numpy().ravel()
+
+
+def permutation_importance_auc(classifier, Z, y, genes, n_repeats=5, random_state=42):
     """Drop in ROC-AUC when one gene is shuffled across patients.
 
-    Z is the table of z-scored genes that enters the classifier and score_fn returns
-    one score per patient. A large drop means that the model relies on this gene and
-    cannot replace it with a correlated one.
+    Z is the table of z-scored genes that enters the classifier. A large drop means
+    that the model relies on this gene and cannot replace it with a correlated one.
     """
     rng = np.random.default_rng(random_state)
-    reference = roc_auc_score(y, score_fn(Z))
+    reference = roc_auc_score(y, classifier_score(classifier, Z))
     shuffled = Z.to_numpy(copy=True)
     drops = {}
     for gene in genes:
@@ -224,7 +230,7 @@ def permutation_importance_auc(score_fn, Z, y, genes, n_repeats=5, random_state=
         losses = []
         for _ in range(n_repeats):
             shuffled[:, j] = rng.permutation(Z[gene].to_numpy())
-            losses.append(reference - roc_auc_score(y, score_fn(shuffled)))
+            losses.append(reference - roc_auc_score(y, classifier_score(classifier, shuffled)))
         shuffled[:, j] = Z[gene].to_numpy()
         drops[gene] = np.mean(losses)
     return pd.Series(drops, name="auc_drop").sort_values(ascending=False)
@@ -271,10 +277,10 @@ def summarize_gradients(gradients):
     return table.sort_values(["model", "rank"]).reset_index(drop=True)
 
 
-def cv_auc_without_genes(fit_score, X, y, cv, genes):
+def cv_auc_without_genes(name, fit_score, X, y, cv, genes):
     """ROC-AUC of each validation fold with all genes and without `genes`.
 
-    fit_score(X_fit, y_fit, X_val) refits a pipeline with its frozen hyperparameters
+    fit_score(name, X_fit, y_fit, X_val) refits one model with its frozen hyperparameters
     and returns the scores of the validation patients. Both versions see the same
     folds, so the comparison is paired, and no test patient is used.
     """
@@ -282,9 +288,9 @@ def cv_auc_without_genes(fit_score, X, y, cv, genes):
     reduced = X.drop(columns=genes)
     for evaluation, (fit_idx, val_idx) in enumerate(cv):
         for label, table in [("all_genes", X), ("without_genes", reduced)]:
-            score = fit_score(table.iloc[fit_idx], y.iloc[fit_idx], table.iloc[val_idx])
+            score = fit_score(name, table.iloc[fit_idx], y.iloc[fit_idx], table.iloc[val_idx])
             rows.append({"evaluation": evaluation, "genes": label,
-                         "ROC-AUC": roc_auc_score(y.iloc[val_idx], score)})
+                         "ROC-AUC": roc_auc_score(y.iloc[val_idx], score), "model": name})
     return pd.DataFrame(rows)
 
 
@@ -307,8 +313,11 @@ def sensitivity_tests(sensitivity, n_fit, n_val):
 
 def read_gmt(path):
     """MSigDB .gmt file -> {gene set name: set of gene symbols}."""
-    lines = Path(path).read_text().splitlines()
-    return {fields[0]: set(fields[2:]) for fields in (line.split("\t") for line in lines) if len(fields) > 2}
+    gene_sets = {}
+    for line in Path(path).read_text().splitlines():
+        name, _, *genes = line.split("\t")      # name, link, then the genes
+        gene_sets[name] = set(genes)
+    return gene_sets
 
 
 def over_representation(top_genes, background, gene_sets, min_size=5):
@@ -369,8 +378,8 @@ class ProgrammeScores(TransformerMixin, BaseEstimator):
         z = (X[self.mean_.index] - self.mean_) / self.sd_
         scores = {}
         for name, sets in PROGRAMMES.items():
-            genes = set().union(*(self.gene_sets[s] for s in sets))
-            scores[name] = z[[gene for gene in z.columns if gene in genes]].mean(axis=1)
+            genes = [gene for gene in z.columns if any(gene in self.gene_sets[s] for s in sets)]
+            scores[name] = z[genes].mean(axis=1)
         return pd.DataFrame(scores)
 
 
@@ -396,7 +405,9 @@ def adjusted_association(y, score, covariates):
     """
     data = pd.concat([y.rename("y"), score.rename("score"), covariates], axis=1).dropna()
     data["score"] = (data["score"] - data["score"].mean()) / data["score"].std()
-    result, log_or = {"n": len(data)}, {}
+
+    result = {"n": len(data)}
+    log_or = {}
     for label, columns in [("crude", ["score"]), ("adjusted", ["score", *covariates.columns])]:
         fit = sm.Logit(data["y"], sm.add_constant(data[columns])).fit(disp=False)
         low, high = fit.conf_int().loc["score"]
@@ -418,7 +429,7 @@ def major_stage(figo_stage):
 # Figures
 # ---------------------------------------------------------------------------
 
-# Same colours as notebook 04: mauve for the comparisons, teal and purple for HRD- and HRD+
+# Mauve for the comparisons, teal and purple for HRD- and HRD+
 CONFUSION_CMAP = LinearSegmentedColormap.from_list("mauve", ["#F7F4F9", "#79528E"])
 HRD_CMAP = LinearSegmentedColormap.from_list(
     "hrd", [HRD_COLOURS["HRD-negative"], "white", HRD_COLOURS["HRD-positive"]])
@@ -480,12 +491,14 @@ def plot_gene_heatmap(ax, gene_ranking, genes):
     The gradients are not on the same scale, so each model is divided by its largest
     absolute gradient (all genes included). Returns the image, for the colour bar.
     """
-    table = gene_ranking.assign(relative=gene_ranking["mean_gradient"] / gene_ranking.groupby("model")[
-        "mean_gradient"].transform(lambda g: g.abs().max()))
+    table = gene_ranking.copy()
+    largest = table["mean_gradient"].abs().groupby(table["model"]).transform("max")
+    table["relative"] = table["mean_gradient"] / largest
     values = table.pivot(index="gene", columns="model", values="relative").loc[genes, MODELS]
     ranks = table.pivot(index="gene", columns="model", values="rank").loc[genes, MODELS]
     order = values.mean(axis=1).sort_values(ascending=False).index
-    values, ranks = values.loc[order], ranks.loc[order]
+    values = values.loc[order]
+    ranks = ranks.loc[order]
 
     image = ax.imshow(values, cmap=HRD_CMAP, vmin=-1, vmax=1, aspect="auto")
     for (i, j), rank in np.ndenumerate(ranks.to_numpy()):

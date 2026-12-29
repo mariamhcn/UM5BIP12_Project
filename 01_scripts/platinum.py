@@ -280,7 +280,7 @@ def plot_forest(ax, table, label_column, value="odds_ratio", reference=1):
     """Forest plot of ratios with their 95 % CI, log scale."""
     y = np.arange(len(table))[::-1]
     ax.errorbar(table[value], y, xerr=[table[value] - table["ci_low"], table["ci_high"] - table[value]],
-                fmt="o", capsize=4, color="#79528E")      # same colours as notebook 04
+                fmt="o", capsize=4, color="#79528E")
     ax.axvline(reference, linestyle="--", color="grey")
     ax.set_xscale("log")
     ax.xaxis.set_major_formatter(ScalarFormatter())
