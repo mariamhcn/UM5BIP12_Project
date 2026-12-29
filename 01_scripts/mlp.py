@@ -473,7 +473,7 @@ def plot_venn(sets, models, directory):
     plt.show()
 
 
-def plot_distance(audit, sets, directory):
+def plot_distance(audit, sets, directory, name="NB04_errors_continuous"):
     """Separate the eight error patterns and stack patients at equal distances"""
     names = ["Elastic net", "RBF-SVM", "MLP"]
     patterns = [(), (0,), (1,), (2,), (0, 1), (0, 2), (1, 2), (0, 1, 2)]
@@ -508,7 +508,7 @@ def plot_distance(audit, sets, directory):
     ax.set_title("Number and identity of models in error", loc="left", pad=18)
     ax.legend(loc="lower right", bbox_to_anchor=(1, 1), ncol=2, frameon=False)
     ax.grid(axis="x", alpha=0.2)
-    save_figure(fig, "NB04_errors_continuous", directory, width=12, height=7)
+    save_figure(fig, name, directory, width=12, height=7)
     plt.show()
 
 def learning_by_fold(X, y, cv, config, epochs=23):
