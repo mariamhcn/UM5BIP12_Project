@@ -4,7 +4,7 @@
 
 **UM5BIP12 - Artificial Intelligence and Deep Learning for Biology | Master 2 Bioinformatics**
 
-**Project status (27 December 2026)** — Notebooks 01 to 06 completed. Final evaluation, biological interpretation and exploratory clinical analyses are in progress. Supervised results currently reported below correspond to cross-validation within the development cohort.
+**Project status (29 December 2026)** — Notebooks 01 to 08 completed. The three frozen classifiers were evaluated once on the 81 held-out patients (Section 4.7). Results reported in Section 4.4 correspond to cross-validation within the development cohort.
 
 ## 1. Scientific background and objectives
 
@@ -74,8 +74,8 @@ Clinical variables, genomic HRD score components and mutation status are exclude
 | **04 — Supervised MLP classification** | Neural network development, regularization, hyperparameter tuning, sensitivity analyses and statistical comparison with baseline models | ✅ Completed |
 | **05 — Unsupervised baseline** | PCA and k-means clustering, comparison with HRD status and histological grade | ✅ Completed |
 | **06 — Autoencoder** | Standard and denoising autoencoders, reconstruction, robustness, latent space clustering and comparison with PCA | ✅ Completed |
-| **07 — Final evaluation and interpretation** | Held-out test evaluation, model comparison, gene importance, pathway enrichment and BRCA1/2 sensitivity analysis | 🔄 In progress |
-| **08 — Platinum sensitivity and survival** | Exploratory association between genomic or transcriptome-predicted HRD, platinum sensitivity and overall survival | 🔄 In progress |
+| **07 — Final evaluation and interpretation** | Held-out test evaluation, model comparison, gene importance, pathway enrichment, BRCA1/2 sensitivity analysis and sample composition | ✅ Completed |
+| **08 — Platinum sensitivity and survival** | Exploratory association between genomic or transcriptome-predicted HRD, platinum sensitivity and overall survival | ✅ Completed |
 
 ### 3.2. General workflow
 
@@ -150,10 +150,10 @@ The full cohort of 403 patients is used for descriptive clustering after model s
 
 The final supervised evaluation is designed to assess the generalisation of the three frozen classifiers on the 81 held-out patients.
 
-The evaluation plan includes:
+The evaluation plan, fixed before the test set was used, includes:
 
 - ROC-AUC as the primary endpoint.
-- Bootstrap confidence intervals for performance estimates and paired differences.
+- Bootstrap confidence intervals for performance estimates.
 - Paired DeLong tests comparing the MLP with both conventional classifiers, followed by Holm correction.
 - Fixed classification thresholds of 0.5 for elastic net and MLP probabilities, and 0 for the SVM decision function.
 - Gene importance and pathway analyses restricted to development data.
@@ -361,7 +361,7 @@ These findings support the retention of the compact 500-gene configuration.
 >
 > Hyperparameter selection and model comparison were performed within the same development cohort. Corrected statistical tests account for dependence between cross-validation folds, while potential selection bias remains.
 >
-> Generalisation performance will be assessed separately on the held-out test cohort in Notebook 07.
+> Generalisation performance was assessed separately on the held-out test cohort in Notebook 07 (Section 4.7).
 
 ### 4.5. Unsupervised PCA and clustering — NB05
 
@@ -467,7 +467,7 @@ Before dimensionality reduction, differences between HRD group centroids account
 
 ### 4.7. Final evaluation and biological interpretation — NB07
 
-The three selected supervised classifiers are retained for final evaluation on the 81 held-out patients.
+The three frozen supervised classifiers were evaluated once on the 81 held-out patients (44 HRD-positive and 37 HRD-negative).
 
 | Model | Input genes | Classification threshold |
 | --- | ---: | ---: |
@@ -475,55 +475,94 @@ The three selected supervised classifiers are retained for final evaluation on t
 | RBF-SVM | 5,000 | 0.0 (decision function) |
 | MLP (M14) | 500 | 0.5 |
 
-The planned analyses include:
+#### Held-out performance
 
-- Held-out performance estimates with 95% bootstrap confidence intervals.
-- ROC and precision-recall curves.
-- Confusion matrices and classification metrics.
-- Paired DeLong tests with Holm correction.
-- Comparison of cross-validation and held-out performance.
-- Model-specific gene importance and agreement between classifiers.
-- Functional enrichment of predictive genes.
-- Sensitivity analyses excluding BRCA1 and BRCA2.
-- Assessment of potential clinical confounding.
+| Model | ROC-AUC [95% bootstrap CI] | Average precision | Balanced accuracy | F1-score | Sensitivity | Specificity |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Elastic net | 0.893 [0.821, 0.959] | 0.915 | 0.851 | 0.864 | 0.864 | 0.838 |
+| RBF-SVM | 0.901 [0.827, 0.962] | 0.924 | 0.830 | 0.833 | 0.795 | 0.865 |
+| MLP (M14) | 0.870 [0.788, 0.941] | 0.904 | 0.805 | 0.810 | 0.773 | 0.838 |
 
-Biological interpretation and model sensitivity analyses are restricted to development data.
+ROC-AUC differences were assessed using the paired DeLong test, followed by Holm correction for the two comparisons.
 
-**Status — In progress. Final held-out results are not reported in this version.**
+| Comparison | ΔROC-AUC | 95% CI | Holm-adjusted p-value |
+| --- | ---: | ---: | ---: |
+| MLP − Elastic net | −0.023 | [−0.064, 0.018] | 0.277 |
+| MLP − RBF-SVM | −0.031 | [−0.068, 0.007] | 0.213 |
+
+**The three classifiers discriminated HRD status in held-out patients, with no improvement demonstrated for the MLP.** No significant difference was detected between models, although equivalence was not established with 81 patients.
+
+- Held-out ROC-AUC values were not lower than those obtained in repeated cross-validation.
+- 61 of the 81 patients were correctly classified by all three models and 9 were misclassified by all three.
+- Classification errors were not limited to patients close to the HRD threshold.
+
+#### Biological interpretation
+
+Biological interpretation and model sensitivity analyses were restricted to development data.
+
+| Analysis | Main finding |
+| --- | --- |
+| Agreement between models | Spearman correlation of gene gradients between 0.68 and 0.83 |
+| Genes in the top 50 of all three models | *UFD1*, *BCL2L13*, *AC000068.1*, *TM2D3*, *UROS*, *HSPD1*, *AC133552.2*, *BRCA1*, *POC5* |
+| Hallmark over-representation | No pathway with FDR < 0.05 |
+| Removal of BRCA1 and BRCA2 | ROC-AUC decrease of 0.0014 at most (all Holm-adjusted p > 0.9) |
+| Age and FIGO stage alone | Mean ROC-AUC of 0.643 |
+| Proliferation, immune and stroma programmes alone | Mean ROC-AUC of 0.600, compared with 0.888 for the RBF-SVM |
+| Adjustment for programmes, age and stage | RBF-SVM odds ratio per SD of 10.2 before and 10.0 after adjustment (314 patients) |
+
+**No evidence was found that sample composition, as measured here, explained the predictive signal.** Tumour purity was available for only 132 of the 322 development patients. These analyses do not demonstrate that the signal is specific to homologous recombination.
 
 ### 4.8. Platinum sensitivity and overall survival — NB08
 
-The clinical analysis investigates whether transcriptome-predicted HRD retains associations with clinical outcomes observed for genomic HRD.
+The clinical analysis investigates whether transcriptome-predicted HRD retains associations with clinical outcomes observed for genomic HRD. This analysis is exploratory.
 
-The RBF-SVM is proposed as the primary transcriptomic classifier based on its development performance. Elastic net and MLP predictions provide complementary comparisons.
+The RBF-SVM was used as the primary transcriptomic classifier based on its development performance. Elastic net and MLP predictions provide complementary comparisons.
 
-The planned analyses include:
+#### Platinum response
 
-- Reconstruction of first-line platinum treatment from clinical records.
-- Classification of platinum response using a six-month interval and documented recurrence or progression.
-- Sensitivity analysis using recurrence alone.
-- Comparison of genomic and transcriptome-predicted HRD on the same eligible patients.
-- Unadjusted and adjusted logistic regression.
-- Kaplan–Meier survival analysis and Cox proportional hazards models.
-- Assessment of proportional hazards assumptions.
-- Exploratory analysis of patients with discordant genomic and predicted HRD statuses.
+Platinum response was reconstructed from treatment and follow-up dates. Tumours with a documented recurrence or progression within six months (183 days) of the end of first-line platinum were classified as resistant.
 
-Clinical covariates include age, FIGO stage and residual disease where available.
+| Platinum response | Patients |
+| --- | ---: |
+| Sensitive | 204 |
+| Resistant | 71 |
+| Not classifiable | 128 |
+| **Total** | **403** |
 
-**Status - In progress. Clinical endpoint reconstruction and eligibility criteria remain under validation.**
+#### Association with clinical outcomes
+
+HRD-positive and HRD-negative patients were compared using models adjusted for age and FIGO stage.
+
+| HRD status | Platinum sensitivity, odds ratio [95% CI] | Overall survival, hazard ratio of death [95% CI] |
+| --- | ---: | ---: |
+| Genomic HRD | 3.58 [1.97, 6.49] | 0.55 [0.42, 0.71] |
+| **RBF-SVM** | **2.41 [1.33, 4.34]** | **0.66 [0.51, 0.85]** |
+| Elastic net | 2.33 [1.30, 4.18] | 0.77 [0.59, 1.00] |
+| MLP (M14) | 2.01 [1.13, 3.57] | 0.77 [0.59, 1.00] |
+
+Platinum sensitivity was analysed in 274 patients and overall survival in 391 patients.
+
+**HRD status predicted by the RBF-SVM was associated with platinum sensitivity (p = 0.004) and longer overall survival (p = 0.002).** All point estimates were weaker than those obtained with genomic HRD.
+
+- The association with platinum sensitivity persisted in all sensitivity analyses, with odds ratios between 2.16 and 2.96.
+- The association with time to relapse was weaker (hazard ratio 0.75 [0.56, 1.00], p = 0.053).
+- The RBF-SVM score ranked platinum-sensitive patients with a ROC-AUC of only 0.63, compared with 0.68 for the genomic score.
+
+These results describe associations. They do not demonstrate that the models predict treatment response, and p-values were not corrected for the number of clinical analyses.
 
 ### 4.9. Overall interpretation
 
 The supervised and unsupervised analyses provide complementary findings.
 
-- **Genomic HRD is associated with a detectable transcriptomic signature.** Conventional supervised classifiers achieved substantial discrimination within the development cohort.
-- **The compact MLP did not outperform the conventional classifiers.** The highest mean cross-validated ROC-AUC was obtained with the RBF-SVM.
+- **Genomic HRD is associated with a detectable transcriptomic signature.** Supervised classifiers achieved substantial discrimination within the development cohort, with ROC-AUC values between 0.87 and 0.90 on the held-out patients.
+- **The compact MLP did not outperform the conventional classifiers.** The highest mean cross-validated ROC-AUC was obtained with the RBF-SVM, and no improvement was observed on the held-out patients.
 - **HRD did not appear to represent a major axis of transcriptomic variation.** Agreement with unsupervised patient groups remained weak, and HRD-associated differences between group centroids accounted for less than 1% of dispersion in the selected gene space.
 - **Nonlinear dimensionality reduction provided no consistent advantage in recovering HRD-associated structure.** Improved geometric separation did not translate into stronger biological agreement.
+- **Predicted HRD was associated with platinum sensitivity and overall survival.** These exploratory associations were weaker than those observed with genomic HRD.
 
 These findings are consistent with a distributed transcriptomic signal that can be exploited through supervised learning despite its limited contribution to overall expression variation.
 
-Independent assessment on the held-out patients and exploratory clinical interpretation constitute the remaining stages of the project.
+Validation in an independent cohort would be required to confirm these results.
 
 ## 5. Repository structure
 
@@ -542,6 +581,8 @@ The project follows the folder structure recommended by the course.
 │   ├── mlp.py
 │   ├── clustering.py
 │   ├── autoencoder.py
+│   ├── evaluation.py
+│   ├── platinum.py
 │   ├── NB06_architectures.html
 │   ├── plots.py
 │   └── utils_figures.py
@@ -556,21 +597,23 @@ The project follows the folder structure recommended by the course.
 │   ├── 03_Supervised_Baselines.ipynb
 │   ├── 04_MLP_Classification.ipynb
 │   ├── 05_Unsupervised_Baseline.ipynb
-│   └── 06_Autoencoder.ipynb
+│   ├── 06_Autoencoder.ipynb
+│   ├── 07_Final_Evaluation.ipynb
+│   └── 08_Platinum_Survival.ipynb
 │
 ├── 04_results/
 │   ├── splits/
 │   ├── supervised_baselines/
 │   ├── mlp/
 │   ├── pca_clustering/
-│   └── autoencoder/
+│   ├── autoencoder/
+│   ├── final_evaluation/
+│   └── platinum/
 │
 ├── 05_figures/
 │
 └── 06_report/
 ```
-
-The final evaluation and clinical analysis extend this structure with `07_Final_Evaluation.ipynb`, `08_Platinum_Survival.ipynb`, `evaluation.py` and `platinum.py`.
 
 ### 5.1. Python scripts
 
@@ -634,6 +677,19 @@ The AnnData object contains:
 The PCA and autoencoder result directories contain preprocessing settings, selected genes, reconstruction metrics, training histories, latent representations, clustering results, stability analyses and statistical comparisons.
 
 Large model checkpoints and intermediate training files may require local regeneration.
+
+#### Final evaluation and clinical analyses
+
+| File | Location | Description |
+| --- | --- | --- |
+| `frozen_models.json` | `04_results/final_evaluation/` | Fingerprints of the frozen models |
+| `test_predictions.csv` | `04_results/final_evaluation/` | Held-out predictions of the three classifiers |
+| `test_metrics.csv`, `test_auc_differences.csv` | `04_results/final_evaluation/` | Held-out performance and DeLong comparisons |
+| `gene_gradients.csv`, `pathways.csv` | `04_results/final_evaluation/` | Gene importance and Hallmark over-representation |
+| `composition_adjusted.csv` | `04_results/final_evaluation/` | Association with HRD after adjustment for sample composition |
+| `platinum_response.csv` | `04_results/platinum/` | Reconstructed platinum response |
+| `platinum_adjusted_logit.csv`, `survival_cox.csv` | `04_results/platinum/` | Adjusted clinical associations |
+| `platinum_sensitivity_analyses.csv` | `04_results/platinum/` | Sensitivity analyses of the platinum endpoint |
 
 ## 6. Installation and reproducibility
 
@@ -735,15 +791,15 @@ The complete experimental design includes 126 distinct development fits. Additio
 
 #### Final evaluation
 
-The final evaluation must only be executed once the supervised models, preprocessing pipelines, decision thresholds and evaluation strategy have been frozen.
+The supervised models, preprocessing pipelines, decision thresholds and evaluation strategy were frozen before the final evaluation, which was performed once on 29 December 2026.
 
 ```python
-RUN_TEST = False
+RUN_TEST = True
 ```
 
-This parameter should be enabled only when the final evaluation is ready to be performed.
+This parameter records that the evaluation plan was approved. **Notebook 07 should not be used to modify the models or thresholds after inspection of the held-out results.**
 
-Saved test predictions should subsequently be reused for downstream analyses.
+Saved test predictions are reused by Notebook 08.
 
 ### 6.5. Randomness and reproducibility
 
@@ -785,10 +841,11 @@ Data access and redistribution must comply with the applicable TCGA, GDC and MSi
 - Autoencoder reconstruction was assessed using a single validation split and three training seeds per configuration.
 - Patient-resampling stability was investigated for one illustrative autoencoder configuration.
 - The imbalance between G2 and G3 tumours limits the interpretation of grade-associated clustering.
-- Clinical confounding, tumour purity and potential technical batch effects require consideration.
+- The held-out test cohort includes only 81 patients, which limits the precision of performance estimates and comparisons between models.
+- Tumour purity was available for only 41% of the development patients. Residual clinical confounding and potential technical batch effects require consideration.
 - Cohort eligibility was based on recorded histological grade. Further molecular characterisation would require additional mutation data.
 - Genomic scar-based HRD status remains an imperfect proxy for current homologous recombination function.
-- The reconstruction of platinum sensitivity from longitudinal clinical records introduces uncertainty and potential selection bias.
+- The reconstruction of platinum sensitivity from longitudinal clinical records introduces uncertainty and potential selection bias. Platinum response could not be classified for 128 of the 403 patients.
   
 
 *No external validation or clinical utility has been established. This project is intended for academic research and methodological evaluation.*
