@@ -494,12 +494,12 @@ def plot_distance(audit, sets, directory, name="NB04_errors_continuous"):
         rank = counts.cumcount()
         size = counts.distance.transform("size")
         offset = (rank - (size - 1) / 2) * np.minimum(0.13, 0.84 / size)
-        colours = group.HRD_status.map({0: "#704893", 1: "#087E78"})
+        colours = group.HRD_status.map({0: "#1b8a78", 1: "#8e3fb0"})
         ax.scatter(group.distance, y + offset, c=colours, s=22, edgecolors="none")
 
     for y in [0.5, 3.5, 6.5]:
         ax.axhline(y, color="#CBC6D4", lw=1)
-    for label, colour in [("HRD−", "#704893"), ("HRD+", "#087E78")]:
+    for label, colour in [("HRD−", "#1b8a78"), ("HRD+", "#8e3fb0")]:
         ax.scatter([], [], color=colour, label=label)
 
     ax.set_yticks(range(8), labels)
