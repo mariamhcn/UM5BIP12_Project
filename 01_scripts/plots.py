@@ -1,10 +1,11 @@
 """Small plotting helpers shared by the notebooks (same colours and conventions everywhere)."""
 
 import numpy as np
+import pandas as pd
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 
-from utils_figures import HRD_COLOURS, PALETTE
+from utils_figures import HRD_COLOURS, PALETTE, clean_set_name
 
 # Same colours as notebook 01 (utils_figures.py): HRD-negative teal, HRD-positive purple
 COLOR_NEG = HRD_COLOURS["HRD-negative"]
@@ -27,6 +28,199 @@ def add_significance_bracket(ax, x1, x2, y, p_value):
     height = 0.02 * (ax.get_ylim()[1] - ax.get_ylim()[0])
     ax.plot([x1, x1, x2, x2], [y, y + height, y + height, y], color="black", linewidth=1)
     ax.text((x1 + x2) / 2, y + height, significance_label(p_value), ha="center", va="bottom")
+
+
+# ---------------------------------------------------------------------------
+# Cohort preparation and exploratory transcriptomics (notebook 01)
+# ---------------------------------------------------------------------------
+
+def _show_nb01(fig, name, directory):
+    """Display an NB01 figure and optionally save a PNG."""
+    if directory is not None:
+        directory.mkdir(parents=True, exist_ok=True)
+        fig.savefig(directory / f"{name}.png", dpi=300, bbox_inches="tight",
+                    facecolor="white")
+    plt.show()
+    plt.close(fig)
+
+
+def plot_expression_density(counts_primary, library_size, directory=None):
+    """F01. Smooth each sample density separately to limit memory use."""
+    bins = np.linspace(0, 15, 140)
+    centres = (bins[:-1] + bins[1:]) / 2
+    fig, ax = plt.subplots(figsize=(8, 4))
+    for sample in counts_primary:
+        counts = counts_primary[sample]
+        values = np.log2(counts[counts > 0] / library_size.loc[sample] * 1e6 + 1)
+        density, _ = np.histogram(values, bins=bins, density=True)
+        smooth = np.convolve(density, np.ones(5) / 5, mode="same")
+        ax.plot(centres, smooth, color=PALETTE["indigo"]["dark"], alpha=.07, lw=.7)
+    ax.set(xlabel="log₂(CPM + 1), detected features only", ylabel="Density",
+           title=f"RNA-seq expression distributions (n = {counts_primary.shape[1]})")
+    fig.tight_layout()
+    _show_nb01(fig, "F01_RNAseq_sample_expression_densities", directory)
+
+
+def plot_sample_qc(qc, directory=None):
+    assert len(qc) == 426 and qc["sample_id"].is_unique
+    zeros = qc["pct_zero_genes"]
+    q1, q3 = zeros.quantile([.25, .75])
+    margin = 1.5 * (q3 - q1)
+    low = zeros < q1 - margin
+    high = zeros > q3 + margin
+    size = qc["library_size"] / 1e6
+    median = size.median()
+
+    fig, (a, b) = plt.subplots(1, 2, figsize=(10, 4.7), sharey=True,
+                               gridspec_kw={"width_ratios": [1, 3]}, layout="constrained")
+    a.boxplot(zeros, widths=.5, patch_artist=True, showfliers=False,
+              boxprops={"facecolor": PALETTE["indigo"]["light"]},
+              medianprops={"color": PALETTE["indigo"]["dark"]})
+    a.set(xticks=[1], xticklabels=["Primary tumours"],
+          ylabel="Features with zero counts (%)", title="A   Distribution")
+    b.set(xlabel="Library size (million counts)", title="B   Zero counts by library size")
+    b.axvline(median, color="#555864", ls="--", lw=1)
+    b.text(median, .97, f"  Median = {median:.1f} M",
+           transform=b.get_xaxis_transform(), va="top", fontsize=9)
+    normal = ~(high | low)
+    b.scatter(size[normal], zeros[normal], color="#7279AC", s=15, alpha=.55)
+    for mask, colour, label in [(high, "#C55716", "High zero fraction"),
+                                (low, "#087D78", "Low zero fraction")]:
+        a.scatter(np.ones(mask.sum()), zeros[mask], color=colour, s=35, zorder=3)
+        b.scatter(size[mask], zeros[mask], color=colour, s=40, zorder=3,
+                  label=f"{label} (n = {mask.sum()})")
+    b.legend(loc="upper center", bbox_to_anchor=(.5, -.17), ncol=2, frameon=False)
+    for ax in (a, b):
+        ax.grid(axis="y", alpha=.2)
+    b.margins(y=.13)
+    _show_nb01(fig, "F02_sample_qc", directory)
+
+
+def plot_gene_prevalence(prevalence_pct, directory=None):
+    """F03. Percentage of samples with at least ten counts per feature."""
+    fig, ax = plt.subplots(figsize=(8, 4))
+    ax.hist(prevalence_pct, bins=50, range=(0, 100), linewidth=.5,
+            color=PALETTE["indigo"]["light"], edgecolor=PALETTE["indigo"]["dark"])
+    ax.axvline(20, color=PALETTE["orange"]["dark"], ls="--", label="20% threshold")
+    ax.set(xlabel="Samples with ≥10 raw counts (%)", ylabel="Ensembl features",
+           title="Gene expression prevalence")
+    ax.legend(frameon=False)
+    fig.tight_layout()
+    _show_nb01(fig, "F03_gene_expression_prevalence", directory)
+
+
+def plot_hrd_distribution(data, directory=None):
+    """F04. Use the existing genomic labels and check the cutoff."""
+    scores = data["HRD_score"]
+    status = data["HRD_status"]
+    assert scores.notna().all() and (scores.ge(42).astype(int) == status).all()
+    counts = status.value_counts().reindex([0, 1], fill_value=0)
+    fig, (a, b) = plt.subplots(1, 2, figsize=(9, 4), layout="constrained")
+    a.hist(scores, bins=25, color=PALETTE["indigo"]["light"],
+           edgecolor=PALETTE["indigo"]["dark"])
+    a.axvline(42, ls="--", color=PALETTE["orange"]["dark"], label="Threshold = 42")
+    a.set(xlabel="Genomic HRD score", ylabel="Patients", title="HRD score distribution")
+    a.legend(frameon=False)
+    bars = b.bar(["HRD−", "HRD+"], counts, color=[COLOR_NEG, COLOR_POS])
+    b.bar_label(bars, labels=[f"{v} ({v/len(data):.1%})" for v in counts], padding=3)
+    b.set(ylim=(0, counts.max()*1.2), ylabel="Patients", title="HRD class balance")
+    _show_nb01(fig, "F04_HRD_distribution", directory)
+
+
+def plot_clinical(data, directory=None):
+    assert data["patient_id"].is_unique and len(data) == 413
+    status = data["HRD_status"].astype(int)
+    assert status.value_counts().to_dict() == {0: 189, 1: 224}
+    age = pd.to_numeric(data["age_years"], errors="coerce")
+    stage = data["figo_stage"].fillna("Missing").str.replace(
+        r"^Stage (IV|III|II|I)[ABC]?$", r"\1", regex=True)
+    grade = data["grade"].fillna("Missing")
+    labels = ["HRD−", "HRD+"]
+    fig, axes = plt.subplots(1, 3, figsize=(13, 4), layout="constrained")
+    ages = [age[status == i].dropna() for i in [0, 1]]
+    bp = axes[0].boxplot(ages, patch_artist=True, widths=.5,
+                         medianprops={"color": "black"})
+    for box, colour in zip(bp["boxes"], [COLOR_NEG, COLOR_POS]):
+        box.set_facecolor(colour)
+        box.set_alpha(.65)
+    axes[0].set_xticks([1, 2], [f"{lab}\nn = {len(x)}" for lab, x in zip(labels, ages)])
+    axes[0].set(title="A   Age at diagnosis", ylabel="Age (years)")
+
+    for ax, values, order, title in [
+        (axes[1], stage, ["I", "II", "III", "IV", "Missing"], "B   FIGO stage"),
+        (axes[2], grade, ["G2", "G3", "GB", "GX", "Missing"], "C   Grade")
+    ]:
+        assert values.isin(order).all(), values.unique()
+        pct = pd.crosstab(values, status, normalize="columns") * 100
+        pct = pct.reindex(order, fill_value=0).rename(columns={0: "HRD−", 1: "HRD+"})
+        pct.plot.bar(ax=ax, color=[COLOR_NEG, COLOR_POS], rot=0, width=.8, legend=False)
+        ax.set(title=title, xlabel="", ylabel="Patients within HRD group (%)", ylim=(0, 100))
+    axes[1].legend(frameon=False, loc="upper left")
+    _show_nb01(fig, "F04b_clinical", directory)
+
+def plot_volcano(data, directory=None):
+    d = data.dropna(subset=["padj", "log2FoldChange"]).copy()
+    assert len(d) == 26743 and (d["padj"] < .05).sum() == 8127
+    d["y"] = -np.log10(d["padj"].clip(lower=1e-300))
+    x = d["log2FoldChange"]
+    cut = np.log2(1.5)
+    sig = d["padj"] < .05
+    fig, ax = plt.subplots(figsize=(11, 6), layout="constrained")
+    ax.scatter(x, d["y"], s=6, c="#D5DADB", alpha=.55, rasterized=True)
+    ax.axhline(-np.log10(.05), ls="--", lw=.9, color="#687478")
+    for sign, colour, label in [(-1, COLOR_NEG, "Higher in HRD−"),
+                                (1, COLOR_POS, "Higher in HRD+")]:
+        group = d.loc[sig & (sign * x >= cut)]
+        ax.axvline(sign * cut, ls=":", lw=1, color="#687478")
+        ax.scatter(group["log2FoldChange"], group["y"], color=colour,
+                   s=11, alpha=.8, label=f"{label} (n = {len(group)})")
+        top = group.sort_values(["padj", "pvalue", "gene_id"]).head(3)
+        # Keep labels close to their points, facing inwards at the edges.
+        for _, row in top.iterrows():
+            name = row["gene_symbol"] if pd.notna(row["gene_symbol"]) else row["gene_id"]
+            xpos, ypos = row["log2FoldChange"], row["y"]
+            dx, dy = 8 * sign, 7
+            if abs(xpos) > 2:
+                dx = -8 * sign
+            if name == "C8orf33":
+                dx, dy = -8, 2
+            ax.scatter(xpos, ypos, s=30, color=colour, zorder=4)
+            ax.annotate(name, (xpos, ypos), xytext=(dx, dy),
+                        textcoords="offset points", ha="left" if dx > 0 else "right",
+                        va="bottom", color=colour, weight="bold", fontsize=9,
+                        bbox=dict(fc="white", ec="none", alpha=.88, pad=.5),
+                        arrowprops=dict(arrowstyle="-", color=colour, lw=.8),
+                        zorder=5)
+    ax.margins(y=.09)
+    ax.set(xlabel="log₂ fold change (HRD+ vs HRD−)",
+           ylabel="−log₁₀ adjusted p-value", title="Differential expression by genomic HRD status")
+    ax.legend(loc="upper center", bbox_to_anchor=(.5, -.13), ncol=2, frameon=False)
+    _show_nb01(fig, "F05_volcano", directory)
+
+
+def plot_hallmark_enrichment(data, directory=None):
+    d = data.copy()
+    for col in ["NES", "FDR q-val"]:
+        d[col] = pd.to_numeric(d[col])
+    d = d.loc[d["FDR q-val"] < .05].sort_values("NES")
+    assert len(d) == 25 and d["NES"].gt(0).all()
+    labels = d["Term"].map(clean_set_name)
+    y = np.arange(len(d))
+    fig, ax = plt.subplots(figsize=(10, 8.6), layout="constrained")
+    bars = ax.barh(y, d["NES"], height=.68, color=COLOR_POS)
+    ax.bar_label(bars, fmt="%.2f", padding=5, fontsize=9)
+    ax.set_yticks(y, labels, fontsize=9)
+    for tick in ax.get_yticklabels():
+        if tick.get_text().upper() in {"DNA REPAIR", "E2F TARGETS", "G2M CHECKPOINT"}:
+            tick.set_weight("bold")
+    ax.set_xlim(0, d["NES"].max() * 1.13)
+    ax.set_ylim(-.7, len(d) - .3)
+    ax.grid(axis="y", visible=False)
+    ax.grid(axis="x", alpha=.2)
+    ax.set_axisbelow(True)
+    ax.set(xlabel="Normalised enrichment score (NES)",
+           title="Hallmark gene sets enriched towards HRD+ (FDR q < 0.05)")
+    _show_nb01(fig, "F06_hallmark", directory)
 
 
 # ---------------------------------------------------------------------------
