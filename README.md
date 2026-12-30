@@ -66,7 +66,7 @@ The SVM outperformed the MLP in repeated cross-validation. On the held-out set, 
 
 ```mermaid
 flowchart TD
-    A["TCGA-OV RNA-seq, genomic HRD and clinical data"] --> B["NB01 — Cohort preparation and QC<br/>413 patients"]
+    A["TCGA-OV RNA-seq, genomic HRD and clinical data"] --> B["NB01 - Cohort preparation and QC<br/>413 patients"]
     B --> C["NB02 - Grade restriction and preprocessing<br/>403 patients"]
     C --> D["Supervised analysis"]
     C --> E["Unsupervised analysis"]
