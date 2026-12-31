@@ -276,6 +276,30 @@ def plot_kaplan_meier(ax, time, event, group, title):
                     color=HRD_COLOURS[label])
 
 
+def plot_sensitivity_bars(ax, percentages, p_values):
+    """Share of platinum-sensitive patients in HRD-positive and HRD-negative patients.
+
+    percentages : one row per HRD status, columns "HRD-positive" and "HRD-negative".
+    p_values : Fisher's exact test of each status, shown as stars above the bars.
+    """
+    width = 0.38
+    x = np.arange(len(percentages))
+    for shift, label in [(-width / 2, "HRD-positive"), (width / 2, "HRD-negative")]:
+        bars = ax.bar(x + shift, percentages[label], width, color=HRD_COLOURS[label], label=label)
+        ax.bar_label(bars, fmt="%.0f %%", padding=2, fontsize=9)
+
+    for i, status in enumerate(percentages.index):
+        p = p_values[status]
+        stars = "***" if p < 0.001 else "**" if p < 0.01 else "*" if p < 0.05 else "ns"
+        top = percentages.loc[status].max() + 8
+        ax.plot([i - width / 2, i + width / 2], [top, top], color="black", linewidth=1)
+        ax.text(i, top, stars, ha="center", va="bottom", fontsize=12)
+
+    ax.set_xticks(x, percentages.index)
+    ax.set(ylabel="Platinum-sensitive patients (%)", ylim=(0, 110), yticks=range(0, 101, 20))
+    ax.legend(frameon=False, fontsize=9, loc="upper left", bbox_to_anchor=(1, 1))
+
+
 def plot_forest(ax, table, label_column, value="odds_ratio", reference=1):
     """Forest plot of ratios with their 95 % CI, log scale."""
     y = np.arange(len(table))[::-1]
