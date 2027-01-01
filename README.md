@@ -136,6 +136,7 @@ Alternatively, use [environment.yml](environment.yml) with Conda. Open the noteb
 Keep raw data and patient-level clinical records out of version control. Follow each provider’s access and redistribution terms.
 
 </details>
+
 - **NB01** must be run first: it creates `02_data/processed/tcga_ov_hrd.h5ad`, the input of the following notebooks.
 - **NB04** uses saved results by default. Set `REBUILD = True` to retrain after NB03.
 - **NB06** requires `04_results/pca_clustering/settings.json` from NB05.
