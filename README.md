@@ -126,7 +126,8 @@ Alternatively, use [environment.yml](environment.yml) with Conda. Open the noteb
 
 | Source | Files or subdirectory |
 | --- | --- |
-| [UCSC Xena](https://xena.ucsc.edu/) · TCGA-OV and pan-cancer HRD | `tcga-ov.star_counts.tsv`, `TCGA.HRD_withSampleID.txt` |
+| [GDC](https://portal.gdc.cancer.gov/projects/TCGA-OV) · STAR - Counts | `tcga-ov.star_counts.tsv` (raw counts of the 434 samples, merged into one table) |
+| [UCSC Xena](https://xenabrowser.net/datapages/?dataset=TCGA.HRD_withSampleID.txt&host=https%3A%2F%2Fpancanatlas.xenahubs.net) · pan-cancer HRD | `TCGA.HRD_withSampleID.txt` |
 | [GDC clinical data](https://portal.gdc.cancer.gov/) | `clinical.tsv` and `follow_up.tsv` in one `clinical.project-tcga-ov.*/` directory |
 | [TCGA-DDR](https://gdc.cancer.gov/about-data/publications/PanCan-DDR-2018) | `DDRscores.tsv`, `Samples.tsv`, `Scores.tsv` in `TCGA_DDR_Data_Resources/` |
 | [GENCODE v36](https://www.gencodegenes.org/human/release_36.html) | Uncompressed `gencode.v36.annotation.gtf` |
@@ -135,7 +136,7 @@ Alternatively, use [environment.yml](environment.yml) with Conda. Open the noteb
 Keep raw data and patient-level clinical records out of version control. Follow each provider’s access and redistribution terms.
 
 </details>
-
+- **NB01** must be run first: it creates `02_data/processed/tcga_ov_hrd.h5ad`, the input of the following notebooks.
 - **NB04** uses saved results by default. Set `REBUILD = True` to retrain after NB03.
 - **NB06** requires `04_results/pca_clustering/settings.json` from NB05.
 - **NB07–08** use frozen models and saved predictions. Keep the held-out set separate from model selection and threshold tuning.
